@@ -2,7 +2,7 @@
 
 A small free tool for the WM956-15 Enterprise eCommerce Solutions module at WMG, University of Warwick.
 
-Give it product-page URLs and it reports the eCommerce platform, whether the page has Product structured data with a price, and whether robots.txt blocks AI crawlers.
+Give it product-page URLs and it reports the eCommerce platform, whether the page has Product structured data with a price, and whether robots.txt blocks AI crawlers...
 
 - **Student page:** https://mgb9.github.io/wm956-tools/
 - **Run in Colab:** https://colab.research.google.com/github/mgb9/wm956-tools/blob/main/site_checker.ipynb
