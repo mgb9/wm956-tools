@@ -2,11 +2,26 @@
 
 A small free tool for the WM956-15 Enterprise eCommerce Solutions module at WMG, University of Warwick.
 
-Give it product-page URLs and it reports the eCommerce platform, whether the page has Product structured data with a price, and whether robots.txt blocks AI crawlers...
+Give it product-page URLs and it reports the eCommerce platform, whether the page has Product structured data with a price, and whether robots.txt blocks AI crawlers.
 
 - **Student page:** https://mgb9.github.io/wm956-tools/
 - **Run in Colab:** https://colab.research.google.com/github/mgb9/wm956-tools/blob/main/site_checker.ipynb
 - **Script:** `site_checker.py` (Python 3, standard library only)
+- **Browser version:** built into `index.html`. Needs the small proxy in `worker.js` (see below).
+
+## Switching on the browser version (one-off, about five minutes, free)
+
+Browsers cannot read other websites' HTML directly, so the page needs a tiny proxy. `worker.js` is one, for Cloudflare's free plan.
+
+1. Sign up at https://dash.cloudflare.com (free).
+2. Workers & Pages > Create > Create Worker. Name it `wm956-proxy`. Deploy.
+3. Click **Edit code**, delete the sample code, paste the whole of `worker.js`, click **Deploy**.
+4. Copy the Worker URL, which looks like `https://wm956-proxy.<your-subdomain>.workers.dev`.
+5. Edit `index.html` in this repo: find `const PROXY = "";` near the bottom and put the Worker URL between the quotes. Commit.
+
+Two minutes later the "Check these sites" button works for everyone. The Worker only answers requests from this GitHub Pages site, only fetches public http(s) pages, and caps each at 2 MB. Cloudflare's free plan allows 100,000 requests a day, which is far more than a cohort will use.
+
+If you ever want to turn the browser version off, set `PROXY` back to `""`. The page then shows a notice and points students to Colab.
 
 ## Publishing (one-off, about five minutes)
 

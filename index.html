@@ -7,21 +7,27 @@
 <style>
   :root { --ink:#1a1a1a; --muted:#555; --accent:#3c1053; --line:#ddd; --bg:#fff; --code:#f4f4f6; }
   body { margin:0; font-family: Arial, Helvetica, sans-serif; color:var(--ink); background:var(--bg); line-height:1.5; }
-  main { max-width: 880px; margin: 0 auto; padding: 24px 16px 64px; }
+  main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
   h1 { color:var(--accent); font-size: 1.9rem; margin: 0 0 4px; }
   h2 { color:var(--accent); font-size: 1.25rem; margin: 32px 0 8px; }
   .sub { color:var(--muted); margin: 0 0 20px; }
-  .btn { display:inline-block; padding: 10px 16px; border-radius: 6px; background: var(--accent); color:#fff; text-decoration:none; font-weight:bold; margin: 4px 8px 4px 0; }
+  .btn { display:inline-block; padding: 10px 16px; border-radius: 6px; background: var(--accent); color:#fff; text-decoration:none; font-weight:bold; margin: 4px 8px 4px 0; border:0; font-size: 1rem; cursor:pointer; }
   .btn.alt { background:#fff; color:var(--accent); border:2px solid var(--accent); }
+  .btn[disabled] { opacity:.5; cursor:default; }
+  textarea { width:100%; box-sizing:border-box; min-height: 120px; font-family: Menlo, Consolas, monospace; font-size: 13px; padding: 8px; border:1px solid var(--line); border-radius:6px; }
   ol li, ul li { margin: 4px 0; }
   pre { background: var(--code); border:1px solid var(--line); border-radius:6px; padding: 12px; overflow:auto; font-size: 13px; max-height: 420px; }
   code { font-family: Menlo, Consolas, monospace; }
   .note { border-left: 4px solid #dc3545; background:#fdf2f2; padding: 10px 14px; margin: 16px 0; }
   .ok { border-left: 4px solid var(--accent); background:#f6f2f9; padding: 10px 14px; margin: 16px 0; }
+  .warn { border-left: 4px solid #e0a800; background:#fff8e1; padding: 10px 14px; margin: 16px 0; }
   table { border-collapse: collapse; width:100%; font-size: 14px; }
   th, td { border:1px solid var(--line); padding: 6px 8px; text-align:left; vertical-align:top; }
   th { background:#eee; }
+  td.u { word-break: break-all; max-width: 260px; }
+  .status { color:var(--muted); font-size: 14px; margin: 8px 0; }
   footer { color:var(--muted); font-size: 13px; margin-top: 40px; border-top:1px solid var(--line); padding-top: 12px; }
+  @media (max-width: 640px) { table { font-size: 12px; } th, td { padding: 4px; } }
 </style>
 </head>
 <body>
@@ -29,44 +35,50 @@
 <h1>WM956 site checker</h1>
 <p class="sub">Enterprise eCommerce Solutions, WMG, University of Warwick. A small free tool for competitor research.</p>
 
-<p>Give it a list of product-page URLs. For each site it tells you:</p>
+<p>Give it product-page URLs. For each site it tells you:</p>
 <ul>
   <li><strong>Which platform it runs on</strong> (Shopify, WooCommerce, Adobe Commerce, BigCommerce, Salesforce, Wix, Squarespace, PrestaShop, headless or unknown)</li>
   <li><strong>Whether the page has Product structured data</strong> with a price and stock status. This is what search engines and AI shopping agents read.</li>
   <li><strong>Whether the site blocks AI crawlers</strong> in its robots.txt (GPTBot, ClaudeBot, Google-Extended, PerplexityBot, CCBot)</li>
 </ul>
 
-<h2>Run it (no install)</h2>
+<h2>Option 1: run it here</h2>
+<div id="noproxy" class="warn" hidden><strong>Browser mode is not switched on yet.</strong> Use Option 2 (Colab) below. Tutors: deploy <code>worker.js</code> and set <code>PROXY</code> in this page.</div>
+<p>Paste URLs, one per line. Use <strong>product pages</strong>, not home pages, or the schema check will say "no".</p>
+<textarea id="urls" placeholder="https://uk.gymshark.com/products/gymshark-crest-hoodie-black-ss22
+https://www.allbirds.co.uk/products/mens-wool-runners
+https://www.notonthehighstreet.com/"></textarea>
+<p>
+  <button class="btn" id="run">Check these sites</button>
+  <button class="btn alt" id="csv" disabled>Download CSV</button>
+  <button class="btn alt" id="example">Use the example URLs</button>
+</p>
+<div class="status" id="status"></div>
+<div style="overflow:auto"><table id="results" hidden>
+<thead><tr><th>URL</th><th>Platform</th><th>Product schema</th><th>Price</th><th>Availability</th><th>AI bots blocked</th><th>Check it yourself</th></tr></thead>
+<tbody></tbody></table></div>
+
+<h2>Option 2: run it in Google Colab</h2>
 <p>
   <a class="btn" href="https://colab.research.google.com/github/mgb9/wm956-tools/blob/main/site_checker.ipynb">Open in Google Colab</a>
   <a class="btn alt" href="site_checker.py" download>Download site_checker.py</a>
 </p>
 <ol>
-  <li>Open the Colab notebook (you need a Google account; it is free).</li>
+  <li>Open the notebook (you need a Google account; it is free).</li>
   <li>Click <strong>Runtime &gt; Run all</strong>. The first cell downloads the script.</li>
-  <li>Edit the URL list in the second cell. Use <strong>product pages</strong>, not home pages, or the schema check will say "no".</li>
-  <li>Run the cell again. The last cell downloads the results as <code>site_check.csv</code>.</li>
+  <li>Edit the URL list in the second cell and run it again. The last cell downloads <code>site_check.csv</code>.</li>
 </ol>
-<p>Prefer your own computer? Download the script and run <code>python site_checker.py https://site-one.com/product https://site-two.com/product</code>. It needs nothing installed beyond Python 3.</p>
+<p>Colab is the reliable route if the browser version says "could not fetch" for a site, and it is the one to use if you want to change the code.</p>
 
 <div class="ok"><strong>Using the results in your report.</strong> This is research about other organisations' public websites. You can use what you find in your business report, with the date you checked. It is not analytics data about real visitors, so the ethics rule on the Analytics Tools page does not apply here.</div>
 
-<div class="note"><strong>Check what it tells you.</strong> The script guesses the platform from fingerprints in the page code, and it can be wrong. Headless sites often show as "Unknown". Sites that block scripts show as "could not fetch", which is a finding in itself: if it blocks a script, it blocks an AI agent. Verify at least one result by hand: paste the URL into <a href="https://validator.schema.org/">validator.schema.org</a> and look at the page with the <a href="https://www.wappalyzer.com/">Wappalyzer</a> extension.</div>
-
-<h2>What the output looks like</h2>
-<table>
-<tr><th>url</th><th>platform</th><th>product_schema</th><th>price</th><th>availability</th><th>ai_bots_blocked</th></tr>
-<tr><td>uk.gymshark.com/products/...</td><td>Shopify</td><td>yes</td><td>36 GBP</td><td>InStock</td><td>none blocked</td></tr>
-<tr><td>www.allbirds.co.uk/products/...</td><td>Shopify</td><td>yes</td><td>110 GBP</td><td>InStock</td><td>none blocked</td></tr>
-<tr><td>www.notonthehighstreet.com/</td><td>headless (Next.js)</td><td>no</td><td></td><td></td><td>none blocked</td></tr>
-<tr><td>www.lush.com/...</td><td>could not fetch (HTTPError)</td><td></td><td></td><td></td><td></td></tr>
-</table>
+<div class="note"><strong>Check what it tells you.</strong> The tool guesses the platform from fingerprints in the page code, and it can be wrong. Headless sites often show as "Unknown". Sites that block automated requests show as "could not fetch", which is a finding in itself: if it blocks a script, it probably blocks an AI agent too. Verify at least one result by hand using the links in the last column.</div>
 
 <h2>How this was made, and why that matters</h2>
-<p>This script was written by an AI assistant from a one-sentence request, then tested and corrected. The first version got every Shopify site wrong: it said they had no product data, because Shopify now uses <code>ProductGroup</code> rather than <code>Product</code>. The output looked plausible and was false. Writing the tool took two minutes. Checking it was the real work. Keep that in mind every time you use AI on this module.</p>
+<p>This tool was written by an AI assistant from a one-sentence request, then tested and corrected. The first version got every Shopify site wrong: it said they had no product data, because Shopify now uses <code>ProductGroup</code> rather than <code>Product</code>. The output looked plausible and was false. Writing the tool took two minutes. Checking it was the real work. Keep that in mind every time you use AI on this module.</p>
 
-<h2>The code</h2>
-<p>Read it. It is about 100 lines and there is nothing clever in it.</p>
+<h2>The code (Python version)</h2>
+<p>Read it. It is about 100 lines and there is nothing clever in it. The browser version above is the same logic in JavaScript.</p>
 <pre><code>&quot;&quot;&quot;
 WM956 live demo: a tiny &quot;what is this site built with, and can an AI agent read it?&quot; checker.
 
@@ -190,5 +202,120 @@ if __name__ == &quot;__main__&quot;:
 
 <footer>WM956-15 Enterprise eCommerce Solutions, 2026/27. Free to use and adapt. Questions: the module Q&amp;A on Moodle.</footer>
 </main>
+
+<script>
+// ---- CONFIG: set this to your Cloudflare Worker URL once worker.js is deployed. Leave empty to hide browser mode.
+const PROXY = "";
+
+const FINGERPRINTS = [
+  ["Shopify", [/cdn\.shopify\.com/i, /Shopify\.theme/i, /shopify-section/i]],
+  ["WooCommerce", [/wp-content\/plugins\/woocommerce/i, /woocommerce-/i, /wc-add-to-cart/i]],
+  ["Adobe Commerce (Magento)", [/\/static\/version\d+\//i, /Magento_/i, /mage\/requirejs/i]],
+  ["BigCommerce", [/cdn11\.bigcommerce\.com/i, /bigcommerce\.com\/s-/i]],
+  ["Salesforce Commerce Cloud", [/demandware\.static/i, /dwanalytics/i, /\/on\/demandware\.store\//i]],
+  ["Wix", [/static\.wixstatic\.com/i, /wix-code/i]],
+  ["Squarespace", [/squarespace\.com/i, /static1\.squarespace/i]],
+  ["PrestaShop", [/prestashop/i, /\/modules\/ps_/i]],
+  ["Headless (Next.js)", [/_next\/static/i, /__NEXT_DATA__/i]],
+];
+const AI_BOTS = ["GPTBot", "ClaudeBot", "Google-Extended", "PerplexityBot", "CCBot"];
+
+async function viaProxy(url) {
+  const r = await fetch(PROXY + "?url=" + encodeURIComponent(url));
+  const text = await r.text();
+  const up = Number(r.headers.get("X-Upstream-Status") || r.status);
+  if (!r.ok || up >= 400) throw new Error(r.ok ? "HTTP " + up : text.slice(0, 80));
+  return text;
+}
+
+function platform(html) {
+  for (const [name, pats] of FINGERPRINTS) if (pats.some(p => p.test(html))) return name;
+  return "Unknown (custom or headless?)";
+}
+
+function productSchema(html) {
+  const re = /<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi;
+  let m;
+  while ((m = re.exec(html))) {
+    let data; try { data = JSON.parse(m[1].trim()); } catch { continue; }
+    const items = Array.isArray(data) ? [...data] : [data];
+    for (const it of [...items]) if (it && it["@graph"]) items.push(...it["@graph"]);
+    for (const it of items) {
+      if (!it || typeof it !== "object") continue;
+      const t = it["@type"]; const types = Array.isArray(t) ? t : [t];
+      if (types.includes("Product") || types.includes("ProductGroup")) {
+        let offers = it.offers || {};
+        if ((!offers || !Object.keys(offers).length) && it.hasVariant) {
+          const first = Array.isArray(it.hasVariant) ? it.hasVariant[0] : it.hasVariant;
+          offers = (first && first.offers) || {};
+        }
+        if (Array.isArray(offers)) offers = offers[0] || {};
+        const avail = String(offers.availability || "").split("/").pop();
+        return { has: true, price: offers.price || offers.lowPrice || "", currency: offers.priceCurrency || "", avail };
+      }
+    }
+  }
+  return { has: false, price: "", currency: "", avail: "" };
+}
+
+function botsBlocked(robots) {
+  const blocked = new Set(); let agent = null;
+  for (let line of robots.split(/\r?\n/)) {
+    line = line.split("#")[0].trim(); const low = line.toLowerCase();
+    if (low.startsWith("user-agent:")) agent = line.split(":").slice(1).join(":").trim();
+    else if (low.startsWith("disallow:") && AI_BOTS.includes(agent) && line.split(":").slice(1).join(":").trim() === "/") blocked.add(agent);
+  }
+  return blocked.size ? [...blocked].sort().join(", ") : "none blocked";
+}
+
+async function check(url) {
+  const row = { url, platform: "", schema: "", price: "", avail: "", bots: "" };
+  try {
+    const html = await viaProxy(url);
+    row.platform = platform(html);
+    const s = productSchema(html);
+    row.schema = s.has ? "yes" : "no"; row.price = s.price ? (s.price + " " + s.currency).trim() : ""; row.avail = s.avail;
+    try { row.bots = botsBlocked(await viaProxy(new URL(url).origin + "/robots.txt")); } catch { row.bots = "no robots.txt"; }
+  } catch (e) {
+    row.platform = "could not fetch (" + e.message + ")";
+  }
+  return row;
+}
+
+const $ = s => document.querySelector(s);
+let rows = [];
+function render() {
+  const tb = $("#results tbody"); tb.innerHTML = "";
+  for (const r of rows) {
+    const tr = document.createElement("tr");
+    const cells = [r.url, r.platform, r.schema, r.price, r.avail, r.bots];
+    for (const [i, c] of cells.entries()) { const td = document.createElement("td"); td.textContent = c; if (i === 0) td.className = "u"; tr.appendChild(td); }
+    const td = document.createElement("td");
+    td.innerHTML = '<a href="https://validator.schema.org/#url=' + encodeURIComponent(r.url) + '" target="_blank" rel="noopener">Schema</a> · <a href="https://pagespeed.web.dev/analysis?url=' + encodeURIComponent(r.url) + '" target="_blank" rel="noopener">Speed</a> · <a href="https://wave.webaim.org/report#/' + encodeURIComponent(r.url) + '" target="_blank" rel="noopener">WAVE</a>';
+    tr.appendChild(td); tb.appendChild(tr);
+  }
+  $("#results").hidden = rows.length === 0; $("#csv").disabled = rows.length === 0;
+}
+
+$("#example").onclick = () => { $("#urls").value = $("#urls").placeholder; };
+$("#run").onclick = async () => {
+  const urls = $("#urls").value.split(/\s+/).map(u => u.trim()).filter(u => /^https?:\/\//i.test(u)).slice(0, 20);
+  if (!urls.length) { $("#status").textContent = "Paste at least one URL starting with http:// or https://"; return; }
+  rows = []; render(); $("#run").disabled = true;
+  for (const [i, u] of urls.entries()) {
+    $("#status").textContent = "Checking " + (i + 1) + " of " + urls.length + ": " + u;
+    rows.push(await check(u)); render();
+  }
+  $("#status").textContent = "Done. " + rows.length + " site" + (rows.length > 1 ? "s" : "") + " checked on " + new Date().toLocaleDateString("en-GB") + ". Now verify one by hand.";
+  $("#run").disabled = false;
+};
+$("#csv").onclick = () => {
+  const head = ["url", "platform", "product_schema", "price", "availability", "ai_bots_blocked"];
+  const esc = v => '"' + String(v).replace(/"/g, '""') + '"';
+  const csv = [head.join(",")].concat(rows.map(r => [r.url, r.platform, r.schema, r.price, r.avail, r.bots].map(esc).join(","))).join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "site_check.csv"; a.click();
+};
+if (!PROXY) { $("#noproxy").hidden = false; $("#run").disabled = true; }
+</script>
 </body>
 </html>
