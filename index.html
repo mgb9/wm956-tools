@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WM956 site checker</title>
+<style>
+  :root { --ink:#1a1a1a; --muted:#555; --accent:#3c1053; --line:#ddd; --bg:#fff; --code:#f4f4f6; }
+  body { margin:0; font-family: Arial, Helvetica, sans-serif; color:var(--ink); background:var(--bg); line-height:1.5; }
+  main { max-width: 880px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { color:var(--accent); font-size: 1.9rem; margin: 0 0 4px; }
+  h2 { color:var(--accent); font-size: 1.25rem; margin: 32px 0 8px; }
+  .sub { color:var(--muted); margin: 0 0 20px; }
+  .btn { display:inline-block; padding: 10px 16px; border-radius: 6px; background: var(--accent); color:#fff; text-decoration:none; font-weight:bold; margin: 4px 8px 4px 0; }
+  .btn.alt { background:#fff; color:var(--accent); border:2px solid var(--accent); }
+  ol li, ul li { margin: 4px 0; }
+  pre { background: var(--code); border:1px solid var(--line); border-radius:6px; padding: 12px; overflow:auto; font-size: 13px; max-height: 420px; }
+  code { font-family: Menlo, Consolas, monospace; }
+  .note { border-left: 4px solid #dc3545; background:#fdf2f2; padding: 10px 14px; margin: 16px 0; }
+  .ok { border-left: 4px solid var(--accent); background:#f6f2f9; padding: 10px 14px; margin: 16px 0; }
+  table { border-collapse: collapse; width:100%; font-size: 14px; }
+  th, td { border:1px solid var(--line); padding: 6px 8px; text-align:left; vertical-align:top; }
+  th { background:#eee; }
+  footer { color:var(--muted); font-size: 13px; margin-top: 40px; border-top:1px solid var(--line); padding-top: 12px; }
+</style>
+</head>
+<body>
+<main>
+<h1>WM956 site checker</h1>
+<p class="sub">Enterprise eCommerce Solutions, WMG, University of Warwick. A small free tool for competitor research.</p>
+
+<p>Give it a list of product-page URLs. For each site it tells you:</p>
+<ul>
+  <li><strong>Which platform it runs on</strong> (Shopify, WooCommerce, Adobe Commerce, BigCommerce, Salesforce, Wix, Squarespace, PrestaShop, headless or unknown)</li>
+  <li><strong>Whether the page has Product structured data</strong> with a price and stock status. This is what search engines and AI shopping agents read.</li>
+  <li><strong>Whether the site blocks AI crawlers</strong> in its robots.txt (GPTBot, ClaudeBot, Google-Extended, PerplexityBot, CCBot)</li>
+</ul>
+
+<h2>Run it (no install)</h2>
+<p>
+  <a class="btn" href="https://colab.research.google.com/github/mgb9/wm956-tools/blob/main/site_checker.ipynb">Open in Google Colab</a>
+  <a class="btn alt" href="site_checker.py" download>Download site_checker.py</a>
+</p>
+<ol>
+  <li>Open the Colab notebook (you need a Google account; it is free).</li>
+  <li>Click <strong>Runtime &gt; Run all</strong>. The first cell downloads the script.</li>
+  <li>Edit the URL list in the second cell. Use <strong>product pages</strong>, not home pages, or the schema check will say "no".</li>
+  <li>Run the cell again. The last cell downloads the results as <code>site_check.csv</code>.</li>
+</ol>
+<p>Prefer your own computer? Download the script and run <code>python site_checker.py https://site-one.com/product https://site-two.com/product</code>. It needs nothing installed beyond Python 3.</p>
+
+<div class="ok"><strong>Using the results in your report.</strong> This is research about other organisations' public websites. You can use what you find in your business report, with the date you checked. It is not analytics data about real visitors, so the ethics rule on the Analytics Tools page does not apply here.</div>
+
+<div class="note"><strong>Check what it tells you.</strong> The script guesses the platform from fingerprints in the page code, and it can be wrong. Headless sites often show as "Unknown". Sites that block scripts show as "could not fetch", which is a finding in itself: if it blocks a script, it blocks an AI agent. Verify at least one result by hand: paste the URL into <a href="https://validator.schema.org/">validator.schema.org</a> and look at the page with the <a href="https://www.wappalyzer.com/">Wappalyzer</a> extension.</div>
+
+<h2>What the output looks like</h2>
+<table>
+<tr><th>url</th><th>platform</th><th>product_schema</th><th>price</th><th>availability</th><th>ai_bots_blocked</th></tr>
+<tr><td>uk.gymshark.com/products/...</td><td>Shopify</td><td>yes</td><td>36 GBP</td><td>InStock</td><td>none blocked</td></tr>
+<tr><td>www.allbirds.co.uk/products/...</td><td>Shopify</td><td>yes</td><td>110 GBP</td><td>InStock</td><td>none blocked</td></tr>
+<tr><td>www.notonthehighstreet.com/</td><td>headless (Next.js)</td><td>no</td><td></td><td></td><td>none blocked</td></tr>
+<tr><td>www.lush.com/...</td><td>could not fetch (HTTPError)</td><td></td><td></td><td></td><td></td></tr>
+</table>
+
+<h2>How this was made, and why that matters</h2>
+<p>This script was written by an AI assistant from a one-sentence request, then tested and corrected. The first version got every Shopify site wrong: it said they had no product data, because Shopify now uses <code>ProductGroup</code> rather than <code>Product</code>. The output looked plausible and was false. Writing the tool took two minutes. Checking it was the real work. Keep that in mind every time you use AI on this module.</p>
+
+<h2>The code</h2>
+<p>Read it. It is about 100 lines and there is nothing clever in it.</p>
+<pre><code>&quot;&quot;&quot;
+WM956 live demo: a tiny &quot;what is this site built with, and can an AI agent read it?&quot; checker.
+
+Give it a list of URLs. For each one it reports:
+  - the eCommerce platform (from fingerprints in the HTML)
+  - whether the page carries Product structured data (JSON-LD) with a price
+  - whether the site&#x27;s robots.txt blocks common AI crawlers
+
+Standard library only, so it runs anywhere Python runs (Google Colab is easiest in class).
+Usage:  python site_checker.py https://www.gymshark.com/products/... https://another-shop.com/product/...
+&quot;&quot;&quot;
+import sys, re, json, csv, urllib.request, urllib.parse
+
+UA = &quot;Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127 Safari/537.36&quot;
+
+FINGERPRINTS = [
+    (&quot;Shopify&quot;,        [r&quot;cdn\.shopify\.com&quot;, r&quot;Shopify\.theme&quot;, r&quot;shopify-section&quot;]),
+    (&quot;WooCommerce&quot;,    [r&quot;wp-content/plugins/woocommerce&quot;, r&quot;woocommerce-&quot;, r&quot;wc-add-to-cart&quot;]),
+    (&quot;Adobe Commerce (Magento)&quot;, [r&quot;/static/version\d+/&quot;, r&quot;Magento_&quot;, r&quot;mage/requirejs&quot;]),
+    (&quot;BigCommerce&quot;,    [r&quot;cdn11\.bigcommerce\.com&quot;, r&quot;bigcommerce\.com/s-&quot;]),
+    (&quot;Salesforce Commerce Cloud&quot;, [r&quot;demandware\.static&quot;, r&quot;dwanalytics&quot;, r&quot;/on/demandware\.store/&quot;]),
+    (&quot;Wix&quot;,            [r&quot;static\.wixstatic\.com&quot;, r&quot;wix-code&quot;]),
+    (&quot;Squarespace&quot;,    [r&quot;squarespace\.com&quot;, r&quot;static1\.squarespace&quot;]),
+    (&quot;PrestaShop&quot;,     [r&quot;prestashop&quot;, r&quot;/modules/ps_&quot;]),
+    (&quot;commercetools / headless (Next.js)&quot;, [r&quot;_next/static&quot;, r&quot;__NEXT_DATA__&quot;]),
+]
+
+AI_BOTS = [&quot;GPTBot&quot;, &quot;ClaudeBot&quot;, &quot;Google-Extended&quot;, &quot;PerplexityBot&quot;, &quot;CCBot&quot;]
+
+
+def fetch(url, timeout=15):
+    req = urllib.request.Request(url, headers={&quot;User-Agent&quot;: UA, &quot;Accept-Language&quot;: &quot;en-GB,en;q=0.9&quot;})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read().decode(&quot;utf-8&quot;, errors=&quot;ignore&quot;)
+
+
+def platform(html):
+    for name, patterns in FINGERPRINTS:
+        if any(re.search(p, html, re.I) for p in patterns):
+            return name
+    return &quot;Unknown (custom or headless?)&quot;
+
+
+def product_schema(html):
+    &quot;&quot;&quot;Return (has_product, price, currency, availability) from JSON-LD, if present.&quot;&quot;&quot;
+    for block in re.findall(r&#x27;&lt;script[^&gt;]+application/ld\+json[^&gt;]*&gt;(.*?)&lt;/script&gt;&#x27;, html, re.S | re.I):
+        try:
+            data = json.loads(block.strip())
+        except json.JSONDecodeError:
+            continue
+        items = data if isinstance(data, list) else [data]
+        # also look inside @graph
+        for item in list(items):
+            if isinstance(item, dict) and &quot;@graph&quot; in item:
+                items.extend(item[&quot;@graph&quot;])
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            t = item.get(&quot;@type&quot;, &quot;&quot;)
+            types = t if isinstance(t, list) else [t]
+            if &quot;Product&quot; in types or &quot;ProductGroup&quot; in types:
+                # Shopify now emits ProductGroup with the offers on each variant
+                offers = item.get(&quot;offers&quot;) or {}
+                if not offers and item.get(&quot;hasVariant&quot;):
+                    first = item[&quot;hasVariant&quot;][0] if isinstance(item[&quot;hasVariant&quot;], list) else item[&quot;hasVariant&quot;]
+                    offers = first.get(&quot;offers&quot;, {}) if isinstance(first, dict) else {}
+                if isinstance(offers, list):
+                    offers = offers[0] if offers else {}
+                return (True, offers.get(&quot;price&quot;) or offers.get(&quot;lowPrice&quot;), offers.get(&quot;priceCurrency&quot;),
+                        str(offers.get(&quot;availability&quot;, &quot;&quot;)).split(&quot;/&quot;)[-1])
+    return (False, None, None, None)
+
+
+def ai_bots_blocked(url):
+    root = &quot;{0.scheme}://{0.netloc}&quot;.format(urllib.parse.urlsplit(url))
+    try:
+        robots = fetch(root + &quot;/robots.txt&quot;)
+    except Exception:
+        return &quot;no robots.txt&quot;
+    blocked = []
+    agent = None
+    for line in robots.splitlines():
+        line = line.split(&quot;#&quot;)[0].strip()
+        if line.lower().startswith(&quot;user-agent:&quot;):
+            agent = line.split(&quot;:&quot;, 1)[1].strip()
+        elif line.lower().startswith(&quot;disallow:&quot;) and agent in AI_BOTS:
+            if line.split(&quot;:&quot;, 1)[1].strip() == &quot;/&quot;:
+                blocked.append(agent)
+    return &quot;, &quot;.join(sorted(set(blocked))) or &quot;none blocked&quot;
+
+
+def check(url):
+    row = {&quot;url&quot;: url}
+    try:
+        html = fetch(url)
+    except Exception as e:
+        row.update(platform=&quot;could not fetch (&quot; + e.__class__.__name__ + &quot;)&quot;)
+        return row
+    row[&quot;platform&quot;] = platform(html)
+    has, price, cur, avail = product_schema(html)
+    row[&quot;product_schema&quot;] = &quot;yes&quot; if has else &quot;no&quot;
+    row[&quot;price&quot;] = f&quot;{price} {cur or &#x27;&#x27;}&quot;.strip() if price else &quot;&quot;
+    row[&quot;availability&quot;] = avail or &quot;&quot;
+    row[&quot;ai_bots_blocked&quot;] = ai_bots_blocked(url)
+    return row
+
+
+if __name__ == &quot;__main__&quot;:
+    urls = sys.argv[1:] or [u.strip() for u in sys.stdin if u.strip()]
+    rows = [check(u) for u in urls]
+    cols = [&quot;url&quot;, &quot;platform&quot;, &quot;product_schema&quot;, &quot;price&quot;, &quot;availability&quot;, &quot;ai_bots_blocked&quot;]
+    with open(&quot;site_check.csv&quot;, &quot;w&quot;, newline=&quot;&quot;) as f:
+        w = csv.DictWriter(f, fieldnames=cols); w.writeheader(); w.writerows(rows)
+    for r in rows:
+        print(&quot;\n&quot; + r[&quot;url&quot;])
+        for c in cols[1:]:
+            if r.get(c):
+                print(f&quot;  {c:17} {r[c]}&quot;)
+    print(&quot;\nSaved site_check.csv&quot;)
+</code></pre>
+
+<footer>WM956-15 Enterprise eCommerce Solutions, 2026/27. Free to use and adapt. Questions: the module Q&amp;A on Moodle.</footer>
+</main>
+</body>
+</html>
