@@ -96,7 +96,12 @@ UA = &quot;Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (K
 
 FINGERPRINTS = [
     (&quot;Shopify&quot;,        [r&quot;cdn\.shopify\.com&quot;, r&quot;Shopify\.theme&quot;, r&quot;shopify-section&quot;]),
-    (&quot;WooCommerce&quot;,    [r&quot;wp-content/plugins/woocommerce&quot;, r&quot;woocommerce-&quot;, r&quot;wc-add-to-cart&quot;]),
+    # Only real HTML tags that WooCommerce itself adds. Plain text like &quot;woocommerce-&quot; also matched
+    # tutorials and reviews that link to WooCommerce articles or quote its code.
+    (&quot;WooCommerce&quot;,    [r&#x27;&lt;body[^&gt;]*\bclass=[&quot;\&#x27;][^&quot;\&#x27;]*\bwoocommerce-no-js\b&#x27;,
+                        r&#x27;&lt;meta[^&gt;]+content=[&quot;\&#x27;]WooCommerce \d&#x27;,
+                        r&#x27;&lt;script[^&gt;]+id=[&quot;\&#x27;](woocommerce|wc-add-to-cart)-js&#x27;,
+                        r&#x27;&lt;(script|link)[^&gt;]+/wp-content/plugins/woocommerce/&#x27;]),
     (&quot;Adobe Commerce (Magento)&quot;, [r&quot;/static/version\d+/&quot;, r&quot;Magento_&quot;, r&quot;mage/requirejs&quot;]),
     (&quot;BigCommerce&quot;,    [r&quot;cdn11\.bigcommerce\.com&quot;, r&quot;bigcommerce\.com/s-&quot;]),
     (&quot;Salesforce Commerce Cloud&quot;, [r&quot;demandware\.static&quot;, r&quot;dwanalytics&quot;, r&quot;/on/demandware\.store/&quot;]),
@@ -251,7 +256,9 @@ const PROXY = "";
 
 const FINGERPRINTS = [
   ["Shopify", [/cdn\.shopify\.com/i, /Shopify\.theme/i, /shopify-section/i]],
-  ["WooCommerce", [/wp-content\/plugins\/woocommerce/i, /woocommerce-/i, /wc-add-to-cart/i]],
+  // Only real HTML tags that WooCommerce itself adds (plain "woocommerce-" matched tutorials and reviews about it)
+  ["WooCommerce", [/<body[^>]*\bclass=["'][^"']*\bwoocommerce-no-js\b/i, /<meta[^>]+content=["']WooCommerce \d/i,
+                   /<script[^>]+id=["'](woocommerce|wc-add-to-cart)-js/i, /<(script|link)[^>]+\/wp-content\/plugins\/woocommerce\//i]],
   ["Adobe Commerce (Magento)", [/\/static\/version\d+\//i, /Magento_/i, /mage\/requirejs/i]],
   ["BigCommerce", [/cdn11\.bigcommerce\.com/i, /bigcommerce\.com\/s-/i]],
   ["Salesforce Commerce Cloud", [/demandware\.static/i, /dwanalytics/i, /\/on\/demandware\.store\//i]],

@@ -15,7 +15,12 @@ UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML,
 
 FINGERPRINTS = [
     ("Shopify",        [r"cdn\.shopify\.com", r"Shopify\.theme", r"shopify-section"]),
-    ("WooCommerce",    [r"wp-content/plugins/woocommerce", r"woocommerce-", r"wc-add-to-cart"]),
+    # Only real HTML tags that WooCommerce itself adds. Plain text like "woocommerce-" also matched
+    # tutorials and reviews that link to WooCommerce articles or quote its code.
+    ("WooCommerce",    [r'<body[^>]*\bclass=["\'][^"\']*\bwoocommerce-no-js\b',
+                        r'<meta[^>]+content=["\']WooCommerce \d',
+                        r'<script[^>]+id=["\'](woocommerce|wc-add-to-cart)-js',
+                        r'<(script|link)[^>]+/wp-content/plugins/woocommerce/']),
     ("Adobe Commerce (Magento)", [r"/static/version\d+/", r"Magento_", r"mage/requirejs"]),
     ("BigCommerce",    [r"cdn11\.bigcommerce\.com", r"bigcommerce\.com/s-"]),
     ("Salesforce Commerce Cloud", [r"demandware\.static", r"dwanalytics", r"/on/demandware\.store/"]),
