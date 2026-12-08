@@ -8,15 +8,7 @@ const page = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 const code = page.slice(page.lastIndexOf("<script>") + 8, page.lastIndexOf("</script>")).split("const $ = s =>")[0];
 const lib = new Function("fake", code + `
   viaProxy = url => fake.get(url);  // stand in for the internet
-  return { FINGERPRINTS, AI_BOTS, DETAILS, PAYMENTS, MARKETING, check, summary };`);
-
-// The page uses shorter names for some columns than the CSV file does.
-const KEYS = { product_schema: "schema", availability: "avail", missing_details: "missing", payments_shown: "payments",
-  marketing_tools: "marketing", llms_txt: "llms", ai_training_blocked: "training", ai_search_blocked: "search", ai_agents_blocked: "agents" };
-const COLUMNS = ["url", "platform", "product_schema", "price", "availability", "missing_details", "payments_shown", "marketing_tools",
-  "llms_txt", "ai_training_blocked", "ai_search_blocked", "ai_agents_blocked"];
-const toCsvNames = row => Object.fromEntries(COLUMNS.map(c => [c, row[KEYS[c] || c]]));
-const toPageNames = row => Object.fromEntries(COLUMNS.map(c => [KEYS[c] || c, row[c] === undefined ? "" : row[c]]));
+  return { FINGERPRINTS, AI_BOTS, DETAILS, PAYMENTS, MARKETING, COLUMNS, check, summary };`);
 
 (async () => {
   const fake = {};
@@ -32,12 +24,12 @@ const toPageNames = row => Object.fromEntries(COLUMNS.map(c => [KEYS[c] || c, ro
       if (typeof body === "number") throw Object.assign(new Error("HTTP " + body), { status: body });
       return body;
     };
-    sites.push(toCsvNames(await c.check(site.url)));
+    sites.push(await c.check(site.url));
   }
   console.log(JSON.stringify({
     lists: { platforms: c.FINGERPRINTS.map(([name]) => name), ai_bots: c.AI_BOTS, details: c.DETAILS, payments: c.PAYMENTS,
-             marketing: c.MARKETING.map(([name]) => name), columns: COLUMNS },
+             marketing: c.MARKETING.map(([name]) => name), columns: c.COLUMNS.map(([column]) => column) },
     sites,
-    summaries: cases.summaries.map(s => c.summary(s.rows.map(toPageNames))),
+    summaries: cases.summaries.map(s => c.summary(s.rows)),
   }));
 })();

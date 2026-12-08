@@ -75,7 +75,7 @@ https://www.notonthehighstreet.com/"></textarea>
 <div class="status" id="status" role="status" aria-live="polite"></div>
 <div class="scroll" id="results-wrap" role="region" aria-labelledby="results-caption" tabindex="0" hidden><table id="results">
 <caption id="results-caption">Results <span class="hint" style="font-weight:normal">(scroll sideways to see every column on a small screen)</span></caption>
-<thead><tr><th scope="col">URL</th><th scope="col">Platform</th><th scope="col">Product data</th><th scope="col">Price</th><th scope="col">Availability</th><th scope="col">Missing details</th><th scope="col">Payment options shown</th><th scope="col">Marketing tools found</th><th scope="col">llms.txt</th><th scope="col">AI training bots blocked</th><th scope="col">AI search bots blocked</th><th scope="col">AI agent bots blocked</th><th scope="col">Check it yourself</th></tr></thead>
+<thead></thead>
 <tbody></tbody></table></div>
 <div class="ok" id="summary-box" hidden>
   <h3 style="margin-top:0">Summary for your report</h3>
@@ -579,6 +579,23 @@ const MARKETING = [
   ["Reviews.io", [/widget\.reviews\.(io|co\.uk)\//i]],                                              // reviews
 ];
 
+// The columns of the results: the name used in the CSV file (the same as the Python version), then the table heading.
+// To add a column, add it here and fill it in inside check().
+const COLUMNS = [
+  ["url", "URL"],
+  ["platform", "Platform"],
+  ["product_schema", "Product data"],
+  ["price", "Price"],
+  ["availability", "Availability"],
+  ["missing_details", "Missing details"],
+  ["payments_shown", "Payment options shown"],
+  ["marketing_tools", "Marketing tools found"],
+  ["llms_txt", "llms.txt"],
+  ["ai_training_blocked", "AI training bots blocked"],
+  ["ai_search_blocked", "AI search bots blocked"],
+  ["ai_agents_blocked", "AI agent bots blocked"],
+];
+
 async function viaProxy(url) {
   let r;
   try { r = await fetch(PROXY + "?url=" + encodeURIComponent(url)); }
@@ -722,21 +739,27 @@ async function llmsTxt(origin) {
 }
 
 async function check(url) {
-  const row = { url, platform: "", schema: "", price: "", avail: "", missing: "", payments: "", marketing: "", llms: "", training: "", search: "", agents: "" };
+  const row = Object.fromEntries(COLUMNS.map(([column]) => [column, ""]));  // every column starts empty
+  row.url = url;
   try {
     const html = await viaProxy(url);
     row.platform = platform(html);
     const s = productSchema(html);
-    row.schema = s.kind ? "yes (" + s.kind + ")" : "no"; row.price = s.price ? (s.price + " " + s.currency).trim() : ""; row.avail = s.avail;
-    row.missing = s.kind ? s.missing.join(", ") || "none" : "";
-    row.payments = payments(html); row.marketing = marketing(html);
+    row.product_schema = s.kind ? "yes (" + s.kind + ")" : "no";
+    row.price = s.price ? (s.price + " " + s.currency).trim() : "";
+    row.availability = s.avail;
+    row.missing_details = s.kind ? s.missing.join(", ") || "none" : "";
+    row.payments_shown = payments(html);
+    row.marketing_tools = marketing(html);
     const u = new URL(url);
-    row.llms = await llmsTxt(u.origin);
-    try { Object.assign(row, botsBlocked(await viaProxy(u.origin + "/robots.txt"), u.pathname + u.search)); }
+    row.llms_txt = await llmsTxt(u.origin);
+    let blocked;
+    try { blocked = botsBlocked(await viaProxy(u.origin + "/robots.txt"), u.pathname + u.search); }
     catch (e) {
       const note = [404, 410].includes(e.status) ? "no robots.txt" : "could not fetch robots.txt (" + e.message + ")";
-      for (const kind of Object.keys(AI_BOTS)) row[kind] = note;
+      blocked = Object.fromEntries(Object.keys(AI_BOTS).map(kind => [kind, note]));
     }
+    for (const [kind, bots] of Object.entries(blocked)) row["ai_" + kind + "_blocked"] = bots;
   } catch (e) {
     row.platform = "could not fetch (" + e.message + ")";
   }
@@ -757,25 +780,25 @@ function summary(rows) {
   // count things, most common first (ties keep the order they were first seen, as in Python)
   const mostCommon = items => { const c = new Map(); for (const x of items) c.set(x, (c.get(x) || 0) + 1); return [...c].sort((a, b) => b[1] - a[1]); };
   lines.push("Platforms: " + mostCommon(ok.map(r => r.platform)).map(([name, count]) => name + " " + count).join(", ") + ".");
-  const withData = ok.filter(r => r.schema !== "no");
+  const withData = ok.filter(r => r.product_schema !== "no");
   lines.push("Product data: found on " + withData.length + " of " + count(ok.length, "page") + ".");
   if (withData.length) {
-    const complete = withData.filter(r => r.missing === "none").length;
-    const missing = mostCommon(withData.flatMap(r => r.missing.split(", ")).filter(d => d !== "none"));
+    const complete = withData.filter(r => r.missing_details === "none").length;
+    const missing = mostCommon(withData.flatMap(r => r.missing_details.split(", ")).filter(d => d !== "none"));
     let line = "All six details AI shopping agents use: " + complete + " of " + withData.length + ".";
     if (missing.length) line += " Missing most often: " + missing.map(([d, c]) => d + " (" + c + ")").join(", ") + ".";
     lines.push(line);
   }
-  for (const [key, what, unit] of [["payments", "Payment options shown", "page"], ["marketing", "Marketing tools found", "site"]]) {
-    const found = mostCommon(ok.filter(r => r[key] !== "none found").flatMap(r => r[key].split(", ")));
-    const none = ok.filter(r => r[key] === "none found").length;
+  for (const [column, what, unit] of [["payments_shown", "Payment options shown", "page"], ["marketing_tools", "Marketing tools found", "site"]]) {
+    const found = mostCommon(ok.filter(r => r[column] !== "none found").flatMap(r => r[column].split(", ")));
+    const none = ok.filter(r => r[column] === "none found").length;
     lines.push(what + ", out of " + count(ok.length, unit) + ": " + (found.map(([t, c]) => t + " " + c).join(", ") || "none") + "."
       + (found.length && none ? " None found on " + none + "." : ""));
   }
-  lines.push("llms.txt: published by " + ok.filter(r => r.llms === "yes").length + " of " + count(ok.length, "site") + ".");
-  const checked = ok.filter(r => !r.training.startsWith("could not"));
+  lines.push("llms.txt: published by " + ok.filter(r => r.llms_txt === "yes").length + " of " + count(ok.length, "site") + ".");
+  const checked = ok.filter(r => !r.ai_training_blocked.startsWith("could not"));
   if (checked.length) {
-    const blocking = g => checked.filter(r => !["none", "no robots.txt"].includes(r[g])).length;
+    const blocking = g => checked.filter(r => !["none", "no robots.txt"].includes(r["ai_" + g + "_blocked"])).length;
     lines.push("AI bots, out of " + count(checked.length, "site") + " checked: training bots blocked by " + blocking("training")
       + ", search bots by " + blocking("search") + ", agent bots by " + blocking("agents") + ".");
   }
@@ -786,13 +809,18 @@ function summary(rows) {
 const $ = s => document.querySelector(s);
 const CHECKS = [["Schema", "validator.schema.org/#url=", "Schema.org validator"], ["Speed", "pagespeed.web.dev/analysis?url=", "PageSpeed Insights"], ["WAVE", "wave.webaim.org/report#/", "WAVE accessibility report"]];
 let rows = [];
+const headings = $("#results thead").insertRow();
+for (const heading of COLUMNS.map(([, heading]) => heading).concat("Check it yourself")) {
+  const th = document.createElement("th"); th.scope = "col"; th.textContent = heading; headings.appendChild(th);
+}
 function render() {
   const tb = $("#results tbody"); tb.textContent = "";
   for (const r of rows.filter(Boolean)) {  // rows still being checked are empty for now
     const tr = document.createElement("tr");
-    const th = document.createElement("th"); th.scope = "row"; th.textContent = r.url; tr.appendChild(th);
-    for (const c of [r.platform, r.schema, r.price, r.avail, r.missing, r.payments, r.marketing, r.llms, r.training, r.search, r.agents]) {
-      const td = document.createElement("td"); td.textContent = c; tr.appendChild(td);
+    for (const [column] of COLUMNS) {  // the URL is the row's heading; the rest are ordinary cells
+      const cell = document.createElement(column === "url" ? "th" : "td");
+      if (column === "url") cell.scope = "row";
+      cell.textContent = r[column]; tr.appendChild(cell);
     }
     const td = document.createElement("td");
     CHECKS.forEach(([label, base, full], i) => {
@@ -837,9 +865,9 @@ $("#copy-summary").onclick = async () => {
   catch { $("#copy-status").textContent = "Could not copy: select the text and copy it instead."; }
 };
 $("#csv").onclick = () => {
-  const head = ["url", "platform", "product_schema", "price", "availability", "missing_details", "payments_shown", "marketing_tools", "llms_txt", "ai_training_blocked", "ai_search_blocked", "ai_agents_blocked"];
+  const columns = COLUMNS.map(([column]) => column);
   const esc = v => '"' + String(v).replace(/"/g, '""') + '"';
-  const csv = [head.join(",")].concat(rows.map(r => [r.url, r.platform, r.schema, r.price, r.avail, r.missing, r.payments, r.marketing, r.llms, r.training, r.search, r.agents].map(esc).join(","))).join("\n");
+  const csv = [columns.join(",")].concat(rows.map(r => columns.map(column => esc(r[column])).join(","))).join("\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "site_check.csv"; a.click();
 };
 if (!PROXY) { $("#noproxy").hidden = false; $("#run").disabled = true; }
