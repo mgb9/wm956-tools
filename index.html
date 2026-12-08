@@ -101,7 +101,9 @@ FINGERPRINTS = [
     (&quot;BigCommerce&quot;,    [r&quot;cdn11\.bigcommerce\.com&quot;, r&quot;bigcommerce\.com/s-&quot;]),
     (&quot;Salesforce Commerce Cloud&quot;, [r&quot;demandware\.static&quot;, r&quot;dwanalytics&quot;, r&quot;/on/demandware\.store/&quot;]),
     (&quot;Wix&quot;,            [r&quot;static\.wixstatic\.com&quot;, r&quot;wix-code&quot;]),
-    (&quot;Squarespace&quot;,    [r&quot;squarespace\.com&quot;, r&quot;static1\.squarespace&quot;]),
+    # Only markers Squarespace itself puts on every page: a bare &quot;squarespace.com&quot; also matched
+    # any page that merely links to Squarespace, such as reviews and blog posts about it.
+    (&quot;Squarespace&quot;,    [r&quot;&lt;!-- This is Squarespace\. --&gt;&quot;, r&quot;Static\.SQUARESPACE_CONTEXT&quot;, r&quot;assets\.squarespace\.com&quot;]),
     (&quot;PrestaShop&quot;,     [r&quot;prestashop&quot;, r&quot;/modules/ps_&quot;]),
     (&quot;commercetools / headless (Next.js)&quot;, [r&quot;_next/static&quot;, r&quot;__NEXT_DATA__&quot;]),
 ]
@@ -254,7 +256,8 @@ const FINGERPRINTS = [
   ["BigCommerce", [/cdn11\.bigcommerce\.com/i, /bigcommerce\.com\/s-/i]],
   ["Salesforce Commerce Cloud", [/demandware\.static/i, /dwanalytics/i, /\/on\/demandware\.store\//i]],
   ["Wix", [/static\.wixstatic\.com/i, /wix-code/i]],
-  ["Squarespace", [/squarespace\.com/i, /static1\.squarespace/i]],
+  // Only markers Squarespace itself puts on every page (a bare "squarespace.com" matched reviews that link to it)
+  ["Squarespace", [/<!-- This is Squarespace\. -->/i, /Static\.SQUARESPACE_CONTEXT/i, /assets\.squarespace\.com/i]],
   ["PrestaShop", [/prestashop/i, /\/modules\/ps_/i]],
   ["Headless (Next.js)", [/_next\/static/i, /__NEXT_DATA__/i]],
 ];

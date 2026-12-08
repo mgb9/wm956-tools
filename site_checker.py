@@ -20,7 +20,9 @@ FINGERPRINTS = [
     ("BigCommerce",    [r"cdn11\.bigcommerce\.com", r"bigcommerce\.com/s-"]),
     ("Salesforce Commerce Cloud", [r"demandware\.static", r"dwanalytics", r"/on/demandware\.store/"]),
     ("Wix",            [r"static\.wixstatic\.com", r"wix-code"]),
-    ("Squarespace",    [r"squarespace\.com", r"static1\.squarespace"]),
+    # Only markers Squarespace itself puts on every page: a bare "squarespace.com" also matched
+    # any page that merely links to Squarespace, such as reviews and blog posts about it.
+    ("Squarespace",    [r"<!-- This is Squarespace\. -->", r"Static\.SQUARESPACE_CONTEXT", r"assets\.squarespace\.com"]),
     ("PrestaShop",     [r"prestashop", r"/modules/ps_"]),
     ("commercetools / headless (Next.js)", [r"_next/static", r"__NEXT_DATA__"]),
 ]
