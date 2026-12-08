@@ -3,7 +3,9 @@ WM956 live demo: a tiny "what is this site built with, and can an AI agent read 
 
 Give it a list of URLs. For each one it reports:
   - the eCommerce platform (from fingerprints in the HTML)
-  - whether the page carries Product structured data (JSON-LD or microdata) with a price
+  - whether the page carries Product structured data (JSON-LD or microdata) with a price, and which
+    details AI shopping agents use are missing from it (image, brand, GTIN/MPN, reviews, shipping, returns)
+  - whether the site publishes an llms.txt file for AI tools
   - which AI crawlers the site's robots.txt blocks from that page: training, search and agent bots
 
 Standard library only, so it runs anywhere Python runs (Google Colab is easiest in class).
@@ -13,25 +15,26 @@ import sys, re, json, csv, socket, ssl, urllib.request, urllib.parse, urllib.err
 
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127 Safari/537.36"
 
+# Each platform is recognised only by HTML tags or page code that the platform itself adds.
+# Just mentioning a platform's name (in a review, tutorial or link) must never be enough.
 FINGERPRINTS = [
-    ("Shopify",        [r"cdn\.shopify\.com", r"Shopify\.theme", r"shopify-section"]),
-    # Only real HTML tags that WooCommerce itself adds. Plain text like "woocommerce-" also matched
-    # tutorials and reviews that link to WooCommerce articles or quote its code.
+    ("Shopify",        [r'<(script|link)[^>]+cdn\.shopify\.com', r'Shopify\.theme\s*=', r'class=["\'][^"\']*\bshopify-section\b']),
     ("WooCommerce",    [r'<body[^>]*\bclass=["\'][^"\']*\bwoocommerce-no-js\b',
-                        r'<meta[^>]+content=["\']WooCommerce \d',
+                        r'<meta(?=[^>]+name=["\']generator["\'])[^>]+content=["\']WooCommerce \d',
                         r'<script[^>]+id=["\'](woocommerce|wc-add-to-cart)-js',
                         r'<(script|link)[^>]+/wp-content/plugins/woocommerce/']),
-    ("Adobe Commerce (Magento)", [r"/static/version\d+/", r"Magento_", r"mage/requirejs"]),
-    ("BigCommerce",    [r"cdn11\.bigcommerce\.com", r"bigcommerce\.com/s-"]),
-    ("Salesforce Commerce Cloud", [r"demandware\.static", r"dwanalytics", r"/on/demandware\.store/"]),
-    ("Wix",            [r"static\.wixstatic\.com", r"wix-code"]),
-    # Only markers Squarespace itself puts on every page: a bare "squarespace.com" also matched
-    # any page that merely links to Squarespace, such as reviews and blog posts about it.
+    ("Adobe Commerce (Magento)", [r'<script[^>]+type=["\']text/x-magento-init', r'<(script|link)[^>]+/static/(version\d+/)?frontend/']),
+    ("BigCommerce",    [r'<(script|link)[^>]+cdn\d+\.bigcommerce\.com', r'\bBCData\s*=']),
+    ("Salesforce Commerce Cloud", [r'<(script|link)[^>]+demandware\.static', r'/on/demandware\.store/Sites-[\w-]+-Site/']),
+    ("Wix",            [r'<meta(?=[^>]+name=["\']generator["\'])[^>]+content=["\']Wix\.com', r'<(script|link)[^>]+static\.parastorage\.com']),
     ("Squarespace",    [r"<!-- This is Squarespace\. -->", r"Static\.SQUARESPACE_CONTEXT", r"assets\.squarespace\.com"]),
-    ("PrestaShop",     [r"prestashop", r"/modules/ps_"]),
+    ("PrestaShop",     [r'\bvar prestashop\s*=', r'<meta(?=[^>]+name=["\']generator["\'])[^>]+content=["\']PrestaShop["\']', r'<(script|link)[^>]+/modules/ps_']),
+    ("Shopware",       [r'<(script|link)[^>]+/bundles/storefront/', r'<(script|link)[^>]+/theme/[0-9a-f]{32}/']),
+    ("EKM",            [r"<!-- EKM Theme:", r'<(script|link)[^>]+(/ekmps/shops/|cdn\.ekmsecure\.com)']),
+    ("Visualsoft",     [r'<meta[^>]+name=["\']vs_status_checker']),
     # Checked after WooCommerce, so this means a WordPress site with no WooCommerce shop on this page.
-    ("WordPress (no WooCommerce)", [r'<meta[^>]+content=["\']WordPress \d', r'<(script|link)[^>]+/wp-(content|includes)/']),
-    ("Headless (Next.js)", [r"_next/static", r"__NEXT_DATA__"]),
+    ("WordPress (no WooCommerce)", [r'<meta(?=[^>]+name=["\']generator["\'])[^>]+content=["\']WordPress \d', r'<(script|link)[^>]+/wp-(content|includes)/']),
+    ("Headless (Next.js)", [r'<script[^>]+/_next/static/', r'<script[^>]+id=["\']__NEXT_DATA__']),
 ]
 
 AI_BOTS = {
@@ -42,6 +45,17 @@ AI_BOTS = {
     # Fetch a page when a person asks an assistant to, e.g. to compare products or check a price.
     "agents":   ["ChatGPT-User", "Claude-User", "Perplexity-User"],
 }
+
+# Product details that AI shopping agents (and Google's shopping results) use to compare and recommend
+# products. Each entry: the label to report, then the schema.org properties that count.
+DETAILS = [
+    ("image",    ["image"]),
+    ("brand",    ["brand"]),
+    ("GTIN/MPN", ["gtin", "gtin8", "gtin12", "gtin13", "gtin14", "mpn"]),   # barcode or manufacturer part number
+    ("reviews",  ["aggregateRating", "review"]),
+    ("shipping", ["shippingDetails"]),
+    ("returns",  ["hasMerchantReturnPolicy"]),
+]
 
 
 def fetch(url, timeout=15):
@@ -71,8 +85,15 @@ def platform(html):
     return "Unknown (custom or headless?)"
 
 
+def first(x):
+    """JSON-LD values can be a single object or a list of them: take the first object, or {}."""
+    if isinstance(x, list):
+        x = x[0] if x else {}
+    return x if isinstance(x, dict) else {}
+
+
 def jsonld_product(html):
-    """Return (price, currency, availability) from a JSON-LD Product, or None if there isn't one."""
+    """Return (price, currency, availability, missing details) from a JSON-LD Product, or None if there isn't one."""
     for block in re.findall(r'<script[^>]+application/ld\+json[^>]*>(.*?)</script>', html, re.S | re.I):
         try:
             data = json.loads(block.strip())
@@ -89,21 +110,23 @@ def jsonld_product(html):
             t = item.get("@type", "")
             types = t if isinstance(t, list) else [t]
             if "Product" in types or "ProductGroup" in types:
-                # Shopify now emits ProductGroup with the offers on each variant
-                offers = item.get("offers") or {}
-                if not offers and item.get("hasVariant"):
-                    first = item["hasVariant"][0] if isinstance(item["hasVariant"], list) else item["hasVariant"]
-                    offers = first.get("offers", {}) if isinstance(first, dict) else {}
-                if isinstance(offers, list):
-                    offers = offers[0] if offers else {}
-                return (offers.get("price") or offers.get("lowPrice"), offers.get("priceCurrency"),
-                        str(offers.get("availability", "")).split("/")[-1])
+                # Shopify now emits ProductGroup, with the offers (and often the barcode) on each variant
+                variant = item.get("hasVariant") or {}
+                variant = first(variant)
+                offers = first(item.get("offers") or variant.get("offers") or {})
+                # some shops put the price in a priceSpecification instead of on the offer itself
+                spec = first(offers.get("priceSpecification") or {})
+                has = lambda keys: any(part.get(k) for part in (item, variant, offers) for k in keys)
+                return (offers.get("price") or offers.get("lowPrice") or spec.get("price"),
+                        offers.get("priceCurrency") or spec.get("priceCurrency"),
+                        str(offers.get("availability", "")).split("/")[-1],
+                        [label for label, keys in DETAILS if not has(keys)])
     return None
 
 
 def microdata_product(html):
     """The older way to mark up a product: itemtype/itemprop attributes on the page's own HTML tags.
-    Return (price, currency, availability), or None if there is no Product."""
+    Return (price, currency, availability, missing details), or None if there is no Product."""
     m = re.search(r'itemtype=["\']https?://schema\.org/Product(Group)?["\']', html, re.I)
     if not m:
         return None
@@ -120,16 +143,18 @@ def microdata_product(html):
             return attr.group(2).strip()
         return re.match(r'\s*([^<]*)', rest[tag.end():]).group(1).strip()
 
-    return (prop("price") or prop("lowPrice"), prop("priceCurrency"), prop("availability").split("/")[-1])
+    missing = [label for label, keys in DETAILS
+               if not re.search(r'\bitemprop=["\'](%s)["\']' % "|".join(keys), rest, re.I)]
+    return (prop("price") or prop("lowPrice"), prop("priceCurrency"), prop("availability").split("/")[-1], missing)
 
 
 def product_schema(html):
-    """Return (kind, price, currency, availability). kind is "JSON-LD", "microdata" or None."""
+    """Return (kind, price, currency, availability, missing details). kind is "JSON-LD", "microdata" or None."""
     for kind, finder in (("JSON-LD", jsonld_product), ("microdata", microdata_product)):
         found = finder(html)
         if found:
             return (kind, *found)
-    return (None, None, None, None)
+    return (None, None, None, None, None)
 
 
 def parse_robots(text):
@@ -190,6 +215,19 @@ def ai_bots_blocked(url):
             for kind, bots in AI_BOTS.items()}
 
 
+def llms_txt(url):
+    """Does the site publish an llms.txt file: a plain-text guide to the site written for AI tools?"""
+    parts = urllib.parse.urlsplit(url)
+    try:
+        text = fetch(f"{parts.scheme}://{parts.netloc}/llms.txt")
+    except urllib.error.HTTPError as e:
+        return "no" if e.code in (404, 410) else f"could not check ({why(e)})"
+    except Exception as e:
+        return f"could not check ({why(e)})"
+    # many sites answer every missing address with an ordinary web page instead of an error
+    return "no" if not text.strip() or text.lstrip().startswith("<") else "yes"
+
+
 def check(url):
     row = {"url": url}
     try:
@@ -198,10 +236,12 @@ def check(url):
         row.update(platform=f"could not fetch ({why(e)})")
         return row
     row["platform"] = platform(html)
-    kind, price, cur, avail = product_schema(html)
+    kind, price, cur, avail, missing = product_schema(html)
     row["product_schema"] = f"yes ({kind})" if kind else "no"
     row["price"] = f"{price} {cur or ''}".strip() if price else ""
     row["availability"] = avail or ""
+    row["missing_details"] = (", ".join(missing) or "none") if kind else ""
+    row["llms_txt"] = llms_txt(url)
     for group, blocked in ai_bots_blocked(url).items():
         row[f"ai_{group}_blocked"] = blocked
     return row
@@ -210,7 +250,7 @@ def check(url):
 if __name__ == "__main__":
     urls = sys.argv[1:] or [u.strip() for u in sys.stdin if u.strip()]
     rows = [check(u) for u in urls]
-    cols = ["url", "platform", "product_schema", "price", "availability",
+    cols = ["url", "platform", "product_schema", "price", "availability", "missing_details", "llms_txt",
             "ai_training_blocked", "ai_search_blocked", "ai_agents_blocked"]
     with open("site_check.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=cols); w.writeheader(); w.writerows(rows)
