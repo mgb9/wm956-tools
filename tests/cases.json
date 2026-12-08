@@ -1,0 +1,1421 @@
+{
+ "sites": [
+  {
+   "name": "platform: Shopify, script from its CDN",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<script src=\"https://cdn.shopify.com/s/files/1/0001/t/1/assets/theme.js\"></script>",
+   "expect": {
+    "platform": "Shopify"
+   }
+  },
+  {
+   "name": "platform: Shopify, theme object",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<script>Shopify.theme = {\"name\":\"Dawn\",\"id\":1};</script>",
+   "expect": {
+    "platform": "Shopify"
+   }
+  },
+  {
+   "name": "platform: Shopify, section class",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<div id=\"s1\" class=\"shopify-section header\">",
+   "expect": {
+    "platform": "Shopify"
+   }
+  },
+  {
+   "name": "platform: WooCommerce, body class",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<body class=\"home page woocommerce-no-js\">",
+   "expect": {
+    "platform": "WooCommerce"
+   }
+  },
+  {
+   "name": "platform: WooCommerce, generator tag",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<meta name=\"generator\" content=\"WooCommerce 9.1.2\">",
+   "expect": {
+    "platform": "WooCommerce"
+   }
+  },
+  {
+   "name": "platform: WooCommerce, generator tag with content first",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<meta content=\"WooCommerce 9.1.2\" name=\"generator\">",
+   "expect": {
+    "platform": "WooCommerce"
+   }
+  },
+  {
+   "name": "platform: WooCommerce, its script",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<script id=\"woocommerce-js\" src=\"/x.js\"></script>",
+   "expect": {
+    "platform": "WooCommerce"
+   }
+  },
+  {
+   "name": "platform: WooCommerce, plugin folder",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<link rel=\"stylesheet\" href=\"/wp-content/plugins/woocommerce/assets/css/woocommerce.css\">",
+   "expect": {
+    "platform": "WooCommerce"
+   }
+  },
+  {
+   "name": "platform: WooCommerce wins over WordPress",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<meta name=\"generator\" content=\"WordPress 6.5\"><body class=\"woocommerce-no-js\">",
+   "expect": {
+    "platform": "WooCommerce"
+   }
+  },
+  {
+   "name": "platform: Adobe Commerce, init script",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<script type=\"text/x-magento-init\">{\"*\":{}}</script>",
+   "expect": {
+    "platform": "Adobe Commerce (Magento)"
+   }
+  },
+  {
+   "name": "platform: Adobe Commerce, static folder",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<link href=\"https://shop.example/static/version1700000000/frontend/Acme/theme/en_GB/css/styles.css\">",
+   "expect": {
+    "platform": "Adobe Commerce (Magento)"
+   }
+  },
+  {
+   "name": "platform: BigCommerce, script from its CDN",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<script src=\"https://cdn11.bigcommerce.com/s-abc/stencil/theme.js\"></script>",
+   "expect": {
+    "platform": "BigCommerce"
+   }
+  },
+  {
+   "name": "platform: BigCommerce, data object",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<script>var BCData = {\"product_attributes\":{}};</script>",
+   "expect": {
+    "platform": "BigCommerce"
+   }
+  },
+  {
+   "name": "platform: Salesforce, static folder",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<link href=\"/on/demandware.static/Sites-Shop-Site/-/en_GB/css/main.css\">",
+   "expect": {
+    "platform": "Salesforce Commerce Cloud"
+   }
+  },
+  {
+   "name": "platform: Salesforce behind a Next.js front end",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<script src=\"/_next/static/chunks/main.js\"></script><a href=\"/on/demandware.store/Sites-Shop-GB-Site/en_GB/Cart-Show\">Bag</a>",
+   "expect": {
+    "platform": "Salesforce Commerce Cloud"
+   }
+  },
+  {
+   "name": "platform: Wix, generator tag",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<meta name=\"generator\" content=\"Wix.com Website Builder\">",
+   "expect": {
+    "platform": "Wix"
+   }
+  },
+  {
+   "name": "platform: Wix, its file server",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<link href=\"https://static.parastorage.com/services/a/b.css\" rel=\"stylesheet\">",
+   "expect": {
+    "platform": "Wix"
+   }
+  },
+  {
+   "name": "platform: Squarespace, comment",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<!-- This is Squarespace. --><html>",
+   "expect": {
+    "platform": "Squarespace"
+   }
+  },
+  {
+   "name": "platform: Squarespace, context object",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<script>Static.SQUARESPACE_CONTEXT = {};</script>",
+   "expect": {
+    "platform": "Squarespace"
+   }
+  },
+  {
+   "name": "platform: Squarespace, assets",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<script src=\"https://assets.squarespace.com/universal/scripts-compressed/common.js\"></script>",
+   "expect": {
+    "platform": "Squarespace"
+   }
+  },
+  {
+   "name": "platform: PrestaShop, page object",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<script>var prestashop = {\"cart\":{}};</script>",
+   "expect": {
+    "platform": "PrestaShop"
+   }
+  },
+  {
+   "name": "platform: PrestaShop, generator tag",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<meta name=\"generator\" content=\"PrestaShop\">",
+   "expect": {
+    "platform": "PrestaShop"
+   }
+  },
+  {
+   "name": "platform: PrestaShop, module folder",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<link href=\"/modules/ps_shoppingcart/ps_shoppingcart.css\" rel=\"stylesheet\">",
+   "expect": {
+    "platform": "PrestaShop"
+   }
+  },
+  {
+   "name": "platform: Shopware, storefront bundle",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<script src=\"/bundles/storefront/storefront.js\"></script>",
+   "expect": {
+    "platform": "Shopware"
+   }
+  },
+  {
+   "name": "platform: Shopware, theme folder",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<link href=\"/theme/0123456789abcdef0123456789abcdef/css/all.css\" rel=\"stylesheet\">",
+   "expect": {
+    "platform": "Shopware"
+   }
+  },
+  {
+   "name": "platform: EKM, theme comment",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<!-- EKM Theme: Fusion --><html>",
+   "expect": {
+    "platform": "EKM"
+   }
+  },
+  {
+   "name": "platform: EKM, shop folder",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<link href=\"/ekmps/shops/abc123/resources/Styles/styles.css\" rel=\"stylesheet\">",
+   "expect": {
+    "platform": "EKM"
+   }
+  },
+  {
+   "name": "platform: EKM, its CDN",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<script src=\"https://cdn.ekmsecure.com/js/x.js\"></script>",
+   "expect": {
+    "platform": "EKM"
+   }
+  },
+  {
+   "name": "platform: Visualsoft",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<meta name=\"vs_status_checker_version\" content=\"1\">",
+   "expect": {
+    "platform": "Visualsoft"
+   }
+  },
+  {
+   "name": "platform: WordPress, generator tag",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<meta name=\"generator\" content=\"WordPress 6.5\">",
+   "expect": {
+    "platform": "WordPress (no WooCommerce)"
+   }
+  },
+  {
+   "name": "platform: WordPress, content folder",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<link href=\"/wp-content/themes/shop/style.css\" rel=\"stylesheet\">",
+   "expect": {
+    "platform": "WordPress (no WooCommerce)"
+   }
+  },
+  {
+   "name": "platform: Next.js, static folder",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<script src=\"/_next/static/chunks/main.js\"></script>",
+   "expect": {
+    "platform": "Headless (Next.js)"
+   }
+  },
+  {
+   "name": "platform: Next.js, data script",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<script id=\"__NEXT_DATA__\" type=\"application/json\">{}</script>",
+   "expect": {
+    "platform": "Headless (Next.js)"
+   }
+  },
+  {
+   "name": "platform: nothing recognised",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<html><body>Hello</body></html>",
+   "expect": {
+    "platform": "Unknown (custom or headless?)"
+   }
+  },
+  {
+   "name": "platform: names in text are not enough",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<p>We compared Shopify (cdn.shopify.com), WooCommerce, Magento and Squarespace.</p><a href='https://woocommerce.com/'>WooCommerce</a>",
+   "expect": {
+    "platform": "Unknown (custom or headless?)"
+   }
+  },
+  {
+   "name": "platform: a title that names a platform is not enough",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<meta property=\"og:title\" content=\"PrestaShop themes\"><meta name=\"generator\" content=\"Hugo 0.1\">",
+   "expect": {
+    "platform": "Unknown (custom or headless?)"
+   }
+  },
+  {
+   "name": "product data: none",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<html><body>Hello</body></html>",
+   "expect": {
+    "product_schema": "no",
+    "price": "",
+    "availability": "",
+    "missing_details": ""
+   }
+  },
+  {
+   "name": "product data: simple JSON-LD product",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<script type=\"application/ld+json\">{\"@type\": \"Product\", \"name\": \"Mug\", \"image\": \"a.jpg\", \"brand\": {\"@type\": \"Brand\", \"name\": \"Acme\"}, \"offers\": {\"@type\": \"Offer\", \"price\": \"12.99\", \"priceCurrency\": \"GBP\", \"availability\": \"https://schema.org/InStock\"}}</script>",
+   "expect": {
+    "product_schema": "yes (JSON-LD)",
+    "price": "12.99 GBP",
+    "availability": "InStock",
+    "missing_details": "GTIN/MPN, reviews, shipping, returns"
+   }
+  },
+  {
+   "name": "product data: every detail present",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<script type=\"application/ld+json\">{\"@type\": \"Product\", \"image\": [\"a.jpg\"], \"brand\": \"Acme\", \"gtin13\": \"5012345678900\", \"aggregateRating\": {\"ratingValue\": 4.5}, \"offers\": {\"price\": 10, \"priceCurrency\": \"GBP\", \"availability\": \"http://schema.org/OutOfStock\", \"shippingDetails\": {\"@type\": \"OfferShippingDetails\"}, \"hasMerchantReturnPolicy\": {\"@type\": \"MerchantReturnPolicy\"}}}</script>",
+   "expect": {
+    "product_schema": "yes (JSON-LD)",
+    "price": "10 GBP",
+    "availability": "OutOfStock",
+    "missing_details": "none"
+   }
+  },
+  {
+   "name": "product data: Shopify ProductGroup with variants",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<script type=\"application/ld+json\">{\"@type\": \"ProductGroup\", \"brand\": {\"name\": \"Acme\"}, \"hasVariant\": [{\"@type\": \"Product\", \"gtin\": \"123\", \"image\": \"a.jpg\", \"offers\": {\"price\": \"45.00\", \"priceCurrency\": \"GBP\", \"availability\": \"https://schema.org/InStock\"}}, {\"@type\": \"Product\", \"offers\": {\"price\": \"50.00\"}}]}</script>",
+   "expect": {
+    "product_schema": "yes (JSON-LD)",
+    "price": "45.00 GBP",
+    "availability": "InStock",
+    "missing_details": "reviews, shipping, returns"
+   }
+  },
+  {
+   "name": "product data: inside @graph",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<script type=\"application/ld+json\">{\"@context\": \"https://schema.org\", \"@graph\": [{\"@type\": \"WebSite\"}, {\"@type\": \"Product\", \"offers\": [{\"price\": \"8\", \"priceCurrency\": \"EUR\"}]}]}</script>",
+   "expect": {
+    "product_schema": "yes (JSON-LD)",
+    "price": "8 EUR",
+    "availability": "",
+    "missing_details": "image, brand, GTIN/MPN, reviews, shipping, returns"
+   }
+  },
+  {
+   "name": "product data: list of items, type given as a list",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<script type=\"application/ld+json\">[{\"@type\": \"BreadcrumbList\"}, {\"@type\": [\"Product\", \"Thing\"], \"mpn\": \"X1\", \"offers\": {\"lowPrice\": \"5\", \"priceCurrency\": \"GBP\"}}]</script>",
+   "expect": {
+    "product_schema": "yes (JSON-LD)",
+    "price": "5 GBP",
+    "availability": "",
+    "missing_details": "image, brand, reviews, shipping, returns"
+   }
+  },
+  {
+   "name": "product data: price in a priceSpecification",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<script type=\"application/ld+json\">{\"@type\": \"Product\", \"offers\": {\"priceSpecification\": [{\"price\": \"19.5\", \"priceCurrency\": \"GBP\"}]}}</script>",
+   "expect": {
+    "product_schema": "yes (JSON-LD)",
+    "price": "19.5 GBP",
+    "availability": "",
+    "missing_details": "image, brand, GTIN/MPN, reviews, shipping, returns"
+   }
+  },
+  {
+   "name": "product data: whole-number price written as 12.0",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<script type=\"application/ld+json\">{\"@type\": \"Product\", \"offers\": {\"price\": 12.0, \"priceCurrency\": \"GBP\"}}</script>",
+   "expect": {
+    "product_schema": "yes (JSON-LD)",
+    "price": "12 GBP",
+    "availability": "",
+    "missing_details": "image, brand, GTIN/MPN, reviews, shipping, returns"
+   }
+  },
+  {
+   "name": "product data: empty lists and objects count as missing",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<script type=\"application/ld+json\">{\"@type\": \"Product\", \"image\": [], \"brand\": {}, \"review\": [], \"offers\": {\"price\": \"3\", \"shippingDetails\": []}}</script>",
+   "expect": {
+    "product_schema": "yes (JSON-LD)",
+    "price": "3",
+    "availability": "",
+    "missing_details": "image, brand, GTIN/MPN, reviews, shipping, returns"
+   }
+  },
+  {
+   "name": "product data: no offers at all",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<script type=\"application/ld+json\">{\"@type\": \"Product\", \"name\": \"Mug\", \"image\": \"a.jpg\"}</script>",
+   "expect": {
+    "product_schema": "yes (JSON-LD)",
+    "price": "",
+    "availability": "",
+    "missing_details": "brand, GTIN/MPN, reviews, shipping, returns"
+   }
+  },
+  {
+   "name": "product data: broken JSON block is skipped",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<script type=\"application/ld+json\">{not json</script><script type=\"application/ld+json\">{\"@type\": \"Product\", \"offers\": {\"price\": \"7\", \"priceCurrency\": \"GBP\"}}</script>",
+   "expect": {
+    "product_schema": "yes (JSON-LD)",
+    "price": "7 GBP",
+    "availability": "",
+    "missing_details": "image, brand, GTIN/MPN, reviews, shipping, returns"
+   }
+  },
+  {
+   "name": "product data: other JSON-LD only",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<script type=\"application/ld+json\">{\"@type\": \"Organization\", \"name\": \"Shop\"}</script>",
+   "expect": {
+    "product_schema": "no",
+    "price": "",
+    "availability": "",
+    "missing_details": ""
+   }
+  },
+  {
+   "name": "product data: schema.org's own example",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<div itemscope itemtype=\"https://schema.org/Product\"><span itemprop=\"name\">Kenmore</span><div itemprop=\"offers\" itemscope itemtype=\"https://schema.org/Offer\"><span itemprop=\"priceCurrency\" content=\"USD\">$</span><span itemprop=\"price\" content=\"119.99\">119.99</span><link itemprop=\"availability\" href=\"https://schema.org/InStock\" />In stock</div></div>",
+   "expect": {
+    "product_schema": "yes (microdata)",
+    "price": "119.99 USD",
+    "availability": "InStock"
+   }
+  },
+  {
+   "name": "product data: meta tags, http, no availability",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<div class=\"product-info-main\" itemscope itemtype=\"http://schema.org/Product\"><h1 itemprop=\"name\">Tee</h1><meta itemprop=\"price\" content=\"32\"/><meta itemprop=\"priceCurrency\" content=\"GBP\"/></div>",
+   "expect": {
+    "product_schema": "yes (microdata)",
+    "price": "32 GBP",
+    "availability": ""
+   }
+  },
+  {
+   "name": "product data: price as plain text",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<div itemscope itemtype='https://schema.org/Product'><span itemprop='price'> 12.50 </span><span itemprop='priceCurrency'>GBP</span></div>",
+   "expect": {
+    "product_schema": "yes (microdata)",
+    "price": "12.50 GBP",
+    "availability": ""
+   }
+  },
+  {
+   "name": "product data: content before itemprop",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<div itemscope itemtype=\"https://schema.org/Product\"><meta content=\"9.99\" itemprop=\"price\"><meta content=\"EUR\" itemprop=\"priceCurrency\"><link href=\"https://schema.org/OutOfStock\" itemprop=\"availability\"></div>",
+   "expect": {
+    "product_schema": "yes (microdata)",
+    "price": "9.99 EUR",
+    "availability": "OutOfStock"
+   }
+  },
+  {
+   "name": "product data: AggregateOffer lowPrice",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<div itemscope itemtype=\"https://schema.org/Product\"><div itemprop=\"offers\" itemscope itemtype=\"https://schema.org/AggregateOffer\"><meta itemprop=\"lowPrice\" content=\"5\"><meta itemprop=\"priceCurrency\" content=\"GBP\"></div></div>",
+   "expect": {
+    "product_schema": "yes (microdata)",
+    "price": "5 GBP",
+    "availability": ""
+   }
+  },
+  {
+   "name": "product data: other microdata only (Organization)",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<div itemscope itemtype=\"https://schema.org/Organization\"><span itemprop=\"name\">Shop</span></div>",
+   "expect": {
+    "product_schema": "no",
+    "price": "",
+    "availability": ""
+   }
+  },
+  {
+   "name": "product data: JSON-LD wins when both present",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<script type=\"application/ld+json\">{\"@type\":\"Product\",\"offers\":{\"price\":\"20\",\"priceCurrency\":\"GBP\",\"availability\":\"https://schema.org/InStock\"}}</script><div itemscope itemtype=\"https://schema.org/Product\"><meta itemprop=\"price\" content=\"99\"></div>",
+   "expect": {
+    "product_schema": "yes (JSON-LD)",
+    "price": "20 GBP",
+    "availability": "InStock"
+   }
+  },
+  {
+   "name": "product data: no product data at all",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<html><body>Hello</body></html>",
+   "expect": {
+    "product_schema": "no",
+    "price": "",
+    "availability": ""
+   }
+  },
+  {
+   "name": "product data: microdata with full details",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<div itemscope itemtype=\"https://schema.org/Product\"><img itemprop=\"image\" src=\"a.jpg\"><div itemprop=\"brand\" itemscope itemtype=\"https://schema.org/Brand\"><meta itemprop=\"name\" content=\"Acme\"></div><meta itemprop=\"gtin13\" content=\"5012345678900\"><div itemprop=\"aggregateRating\" itemscope><meta itemprop=\"ratingValue\" content=\"4.5\"></div><div itemprop=\"offers\" itemscope itemtype=\"https://schema.org/Offer\"><meta itemprop=\"price\" content=\"10\"><meta itemprop=\"priceCurrency\" content=\"GBP\"><div itemprop=\"shippingDetails\" itemscope></div><div itemprop=\"hasMerchantReturnPolicy\" itemscope></div></div></div>",
+   "expect": {
+    "product_schema": "yes (microdata)",
+    "price": "10 GBP",
+    "availability": "",
+    "missing_details": "none"
+   }
+  },
+  {
+   "name": "product data: microdata with only image and mpn",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<div itemscope itemtype=\"http://schema.org/Product\"><img itemprop='image' src='a.jpg'><meta itemprop='mpn' content='X1'><meta itemprop='price' content='3'></div>",
+   "expect": {
+    "product_schema": "yes (microdata)",
+    "price": "3",
+    "availability": "",
+    "missing_details": "brand, reviews, shipping, returns"
+   }
+  },
+  {
+   "name": "product data: JSON-LD: GTIN on variant, empty review list",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<script type=\"application/ld+json\">{\"@type\":\"ProductGroup\",\"image\":\"a.jpg\",\"brand\":{\"name\":\"B\"},\"review\":[],\"hasVariant\":[{\"gtin\":\"123\",\"offers\":{\"price\":\"5\",\"priceCurrency\":\"GBP\",\"shippingDetails\":{}}}]}</script>",
+   "expect": {
+    "product_schema": "yes (JSON-LD)",
+    "price": "5 GBP",
+    "availability": "",
+    "missing_details": "reviews, shipping, returns"
+   }
+  },
+  {
+   "name": "product data: JSON-LD: price only in priceSpecification",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<script type=\"application/ld+json\">{\"@type\":\"Product\",\"offers\":{\"priceSpecification\":[{\"price\":\"7.50\",\"priceCurrency\":\"EUR\"}],\"hasMerchantReturnPolicy\":{\"@type\":\"MerchantReturnPolicy\"}}}</script>",
+   "expect": {
+    "product_schema": "yes (JSON-LD)",
+    "price": "7.50 EUR",
+    "availability": "",
+    "missing_details": "image, brand, GTIN/MPN, reviews, shipping"
+   }
+  },
+  {
+   "name": "payments: logos with alt text",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<img src=\"/a.svg\" alt=\"We accept PayPal\"><img src=\"/b.svg\" alt=\"Apple Pay\">",
+   "expect": {
+    "payments_shown": "PayPal, Apple Pay"
+   }
+  },
+  {
+   "name": "payments: logo file names",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<img class=\"card\" src=\"https://cdn.example/cardlogos/klarna.png\"><img data-src=\"/img/google-pay.svg\">",
+   "expect": {
+    "payments_shown": "Klarna, Google Pay"
+   }
+  },
+  {
+   "name": "payments: icon classes",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<li class=\"card-logos__logo card-logos__logo--amazon-pay\"></li><div class=\"icon clearpay\"></div>",
+   "expect": {
+    "payments_shown": "Clearpay, Amazon Pay"
+   }
+  },
+  {
+   "name": "payments: Shopify payment icons",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<svg class=\"icon\" aria-labelledby=\"pi-paypal\"><title id=\"pi-paypal\">PayPal</title></svg><svg aria-labelledby=\"pi-shopify_pay\"></svg><svg aria-labelledby=\"pi-apple_pay\"></svg>",
+   "expect": {
+    "payments_shown": "PayPal, Apple Pay, Shop Pay"
+   }
+  },
+  {
+   "name": "payments: label on a button",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<span class=\"method\" aria-label=\"Google Pay\"></span><button aria-label=\"Buy with Shop Pay\"></button>",
+   "expect": {
+    "payments_shown": "Google Pay, Shop Pay"
+   }
+  },
+  {
+   "name": "payments: Klarna's price message",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<klarna-placement data-key=\"credit-promotion-small\" data-purchase-amount=\"11500\"></klarna-placement>",
+   "expect": {
+    "payments_shown": "Klarna"
+   }
+  },
+  {
+   "name": "payments: Afterpay is reported as Clearpay",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<afterpay-placement data-amount=\"20.00\"></afterpay-placement>",
+   "expect": {
+    "payments_shown": "Clearpay"
+   }
+  },
+  {
+   "name": "payments: provider's own code",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<script src=\"https://www.paypal.com/sdk/js?client-id=abc\"></script><script src=\"https://applepay.cdn-apple.com/jsapi/1.latest/apple-pay-sdk.js\"></script>",
+   "expect": {
+    "payments_shown": "PayPal, Apple Pay"
+   }
+  },
+  {
+   "name": "payments: names in text and links are not enough",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<p>Pay with PayPal, Klarna or Apple Pay.</p><a href=\"/klarna-faq\" title=\"How Klarna works\">Klarna FAQ</a>",
+   "expect": {
+    "payments_shown": "none found"
+   }
+  },
+  {
+   "name": "payments: names in styles and page data are not enough",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<style>.icon-paypal:before{content:\"x\"}</style><script>var t = {\"applePay\": {\"error\": \"Use Apple Pay\"}, \"klarna\": \"Klarna\"};</script>",
+   "expect": {
+    "payments_shown": "none found"
+   }
+  },
+  {
+   "name": "payments: Shopify's standard checkout script is not Shop Pay",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<script src=\"//shop.example/cdn/shopifycloud/storefront/assets/shopify_pay/storefront-abc.js\"></script>",
+   "expect": {
+    "payments_shown": "none found"
+   }
+  },
+  {
+   "name": "marketing: Google Tag Manager snippet",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<script>(function(w,d,s,l,i){j.src='https://www.googletagmanager.com/gtm.js?id='+i})(window,document,'script','dataLayer','GTM-ABC1234');</script>",
+   "expect": {
+    "marketing_tools": "Google Tag Manager"
+   }
+  },
+  {
+   "name": "marketing: Google Tag Manager, noscript frame only",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<noscript><iframe src=\"https://www.googletagmanager.com/ns.html?id=GTM-ABC1234\"></iframe></noscript>",
+   "expect": {
+    "marketing_tools": "Google Tag Manager"
+   }
+  },
+  {
+   "name": "marketing: Google Analytics and Google Ads through gtag",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<script async src=\"https://www.googletagmanager.com/gtag/js?id=G-ABCDEF1234\"></script><script>gtag(\"config\", \"G-ABCDEF1234\"); gtag(\"config\", \"AW-123456789\");</script>",
+   "expect": {
+    "marketing_tools": "Google Analytics, Google Ads"
+   }
+  },
+  {
+   "name": "marketing: old Google Analytics",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<script src=\"https://www.google-analytics.com/analytics.js\"></script>",
+   "expect": {
+    "marketing_tools": "Google Analytics"
+   }
+  },
+  {
+   "name": "marketing: Meta Pixel",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<script>n.src='https://connect.facebook.net/en_US/fbevents.js'; fbq('init', '1234567890');</script>",
+   "expect": {
+    "marketing_tools": "Meta Pixel"
+   }
+  },
+  {
+   "name": "marketing: TikTok and Pinterest",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<script>r=\"https://analytics.tiktok.com/i18n/pixel/events.js\"</script><script src=\"https://s.pinimg.com/ct/core.js\"></script>",
+   "expect": {
+    "marketing_tools": "TikTok Pixel, Pinterest Tag"
+   }
+  },
+  {
+   "name": "marketing: Klaviyo",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<script async src=\"https://static.klaviyo.com/onsite/js/klaviyo.js?company_id=AbC123\"></script>",
+   "expect": {
+    "marketing_tools": "Klaviyo"
+   }
+  },
+  {
+   "name": "marketing: address written with escaped slashes",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<script>var urls = [\"https:\\/\\/static.klaviyo.com\\/onsite\\/js\\/AbC123\\/klaviyo.js\"];</script>",
+   "expect": {
+    "marketing_tools": "Klaviyo"
+   }
+  },
+  {
+   "name": "marketing: Hotjar and Clarity",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<script>a.src='https://static.hotjar.com/c/hotjar-'+id+'.js'; t.src=\"https://www.clarity.ms/tag/\"+i;</script>",
+   "expect": {
+    "marketing_tools": "Hotjar, Microsoft Clarity"
+   }
+  },
+  {
+   "name": "marketing: Trustpilot widget",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<div class=\"trustpilot-widget\" data-template-id=\"x\"></div>",
+   "expect": {
+    "marketing_tools": "Trustpilot"
+   }
+  },
+  {
+   "name": "marketing: Trustpilot script",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<script src=\"//widget.trustpilot.com/bootstrap/v5/tp.widget.bootstrap.min.js\" async></script>",
+   "expect": {
+    "marketing_tools": "Trustpilot"
+   }
+  },
+  {
+   "name": "marketing: Yotpo, Feefo and Reviews.io",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<script src=\"https://cdn-widgetsrepository.yotpo.com/v1/loader/abc\"></script><script src=\"https://api.feefo.com/api/javascript/shop\"></script><script src=\"https://widget.reviews.io/rating-snippet/dist.js\"></script>",
+   "expect": {
+    "marketing_tools": "Yotpo, Feefo, Reviews.io"
+   }
+  },
+  {
+   "name": "marketing: links and names are not enough",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<a href=\"https://uk.trustpilot.com/review/shop.example\">Rated on Trustpilot</a><p>We use Google Analytics, Klaviyo and Hotjar.</p><a href=\"https://www.reviews.io/company-reviews/store/shop\">Reviews</a>",
+   "expect": {
+    "marketing_tools": "none found"
+   }
+  },
+  {
+   "name": "llms.txt: a real file",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<html><body><h1>Blue mug</h1></body></html>",
+   "llms": "# Shop\n> We sell mugs.\n",
+   "expect": {
+    "llms_txt": "yes"
+   }
+  },
+  {
+   "name": "llms.txt: not there (404)",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<html><body><h1>Blue mug</h1></body></html>",
+   "llms": 404,
+   "expect": {
+    "llms_txt": "no"
+   }
+  },
+  {
+   "name": "llms.txt: gone (410)",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<html><body><h1>Blue mug</h1></body></html>",
+   "llms": 410,
+   "expect": {
+    "llms_txt": "no"
+   }
+  },
+  {
+   "name": "llms.txt: an empty file",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<html><body><h1>Blue mug</h1></body></html>",
+   "llms": "  \n",
+   "expect": {
+    "llms_txt": "no"
+   }
+  },
+  {
+   "name": "llms.txt: an ordinary web page instead of an error",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<html><body><h1>Blue mug</h1></body></html>",
+   "llms": "\n<!doctype html><html><body>Page not found</body></html>",
+   "expect": {
+    "llms_txt": "no"
+   }
+  },
+  {
+   "name": "llms.txt: server error",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<html><body><h1>Blue mug</h1></body></html>",
+   "llms": 500,
+   "expect": {
+    "llms_txt": "could not check (HTTP 500)"
+   }
+  },
+  {
+   "name": "robots.txt: no file (404)",
+   "url": "https://shop.example/p",
+   "page": "<html><body><h1>Blue mug</h1></body></html>",
+   "robots": 404,
+   "expect": {
+    "ai_training_blocked": "no robots.txt",
+    "ai_search_blocked": "no robots.txt",
+    "ai_agents_blocked": "no robots.txt"
+   }
+  },
+  {
+   "name": "robots.txt: refused (403)",
+   "url": "https://shop.example/p",
+   "page": "<html><body><h1>Blue mug</h1></body></html>",
+   "robots": 403,
+   "expect": {
+    "ai_training_blocked": "could not fetch robots.txt (HTTP 403)",
+    "ai_search_blocked": "could not fetch robots.txt (HTTP 403)",
+    "ai_agents_blocked": "could not fetch robots.txt (HTTP 403)"
+   }
+  },
+  {
+   "name": "robots.txt: training only (typical publisher)",
+   "url": "https://shop.example/p",
+   "page": "<html><body><h1>Blue mug</h1></body></html>",
+   "robots": "User-agent: GPTBot\nUser-agent: ClaudeBot\nUser-agent: Google-Extended\nUser-agent: CCBot\nDisallow: /",
+   "expect": {
+    "ai_training_blocked": "GPTBot, ClaudeBot, Google-Extended, CCBot",
+    "ai_search_blocked": "none",
+    "ai_agents_blocked": "none"
+   }
+  },
+  {
+   "name": "robots.txt: everyone blocked by *",
+   "url": "https://shop.example/p",
+   "page": "<html><body><h1>Blue mug</h1></body></html>",
+   "robots": "User-agent: *\nDisallow: /",
+   "expect": {
+    "ai_training_blocked": "GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, meta-externalagent, CCBot, Bytespider",
+    "ai_search_blocked": "OAI-SearchBot, Claude-SearchBot, PerplexityBot",
+    "ai_agents_blocked": "ChatGPT-User, Claude-User, Perplexity-User"
+   }
+  },
+  {
+   "name": "robots.txt: * blocks all, search bots let back in",
+   "url": "https://shop.example/products/x",
+   "page": "<html><body><h1>Blue mug</h1></body></html>",
+   "robots": "User-agent: *\nDisallow: /\n\nUser-agent: OAI-SearchBot\nUser-agent: Claude-SearchBot\nUser-agent: PerplexityBot\nAllow: /",
+   "expect": {
+    "ai_training_blocked": "GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, meta-externalagent, CCBot, Bytespider",
+    "ai_search_blocked": "none",
+    "ai_agents_blocked": "ChatGPT-User, Claude-User, Perplexity-User"
+   }
+  },
+  {
+   "name": "robots.txt: agents blocked from checkout only",
+   "url": "https://shop.example/products/x",
+   "page": "<html><body><h1>Blue mug</h1></body></html>",
+   "robots": "User-agent: ChatGPT-User\nUser-agent: Claude-User\nDisallow: /checkout",
+   "expect": {
+    "ai_training_blocked": "none",
+    "ai_search_blocked": "none",
+    "ai_agents_blocked": "none"
+   }
+  },
+  {
+   "name": "robots.txt: mixed case names",
+   "url": "https://shop.example/",
+   "page": "<html><body><h1>Blue mug</h1></body></html>",
+   "robots": "user-agent: META-EXTERNALAGENT\nuser-agent: bytespider\ndisallow: /",
+   "expect": {
+    "ai_training_blocked": "meta-externalagent, Bytespider",
+    "ai_search_blocked": "none",
+    "ai_agents_blocked": "none"
+   }
+  },
+  {
+   "name": "robots.txt: stacked user-agents share one rule",
+   "url": "https://shop.example/products/x",
+   "page": "<html><body><h1>Blue mug</h1></body></html>",
+   "robots": "User-agent: GPTBot\nUser-agent: ClaudeBot\nDisallow: /",
+   "expect": {
+    "ai_training_blocked": "GPTBot, ClaudeBot",
+    "ai_search_blocked": "none",
+    "ai_agents_blocked": "none"
+   }
+  },
+  {
+   "name": "robots.txt: * only blocks checkout, product ok",
+   "url": "https://shop.example/products/x",
+   "page": "<html><body><h1>Blue mug</h1></body></html>",
+   "robots": "User-agent: *\nDisallow: /checkout\nDisallow: /cart",
+   "expect": {
+    "ai_training_blocked": "none",
+    "ai_search_blocked": "none",
+    "ai_agents_blocked": "none"
+   }
+  },
+  {
+   "name": "robots.txt: longest match: allow /products/",
+   "url": "https://shop.example/products/x",
+   "page": "<html><body><h1>Blue mug</h1></body></html>",
+   "robots": "User-agent: GPTBot\nDisallow: /\nAllow: /products/",
+   "expect": {
+    "ai_training_blocked": "none",
+    "ai_search_blocked": "none",
+    "ai_agents_blocked": "none"
+   }
+  },
+  {
+   "name": "robots.txt: blocks just this section",
+   "url": "https://shop.example/products/x",
+   "page": "<html><body><h1>Blue mug</h1></body></html>",
+   "robots": "User-agent: ClaudeBot\nDisallow: /products/",
+   "expect": {
+    "ai_training_blocked": "ClaudeBot",
+    "ai_search_blocked": "none",
+    "ai_agents_blocked": "none"
+   }
+  },
+  {
+   "name": "robots.txt: case-insensitive names and fields",
+   "url": "https://shop.example/",
+   "page": "<html><body><h1>Blue mug</h1></body></html>",
+   "robots": "user-agent: gptbot\nDISALLOW: /",
+   "expect": {
+    "ai_training_blocked": "GPTBot",
+    "ai_search_blocked": "none",
+    "ai_agents_blocked": "none"
+   }
+  },
+  {
+   "name": "robots.txt: wildcard and $ patterns",
+   "url": "https://shop.example/products/x?variant=1",
+   "page": "<html><body><h1>Blue mug</h1></body></html>",
+   "robots": "User-agent: CCBot\nDisallow: /*?variant=\nDisallow: /*.json$",
+   "expect": {
+    "ai_training_blocked": "CCBot",
+    "ai_search_blocked": "none",
+    "ai_agents_blocked": "none"
+   }
+  },
+  {
+   "name": "robots.txt: $ anchor does not over-match",
+   "url": "https://shop.example/products/x.json?a=1",
+   "page": "<html><body><h1>Blue mug</h1></body></html>",
+   "robots": "User-agent: CCBot\nDisallow: /*.json$",
+   "expect": {
+    "ai_training_blocked": "none",
+    "ai_search_blocked": "none",
+    "ai_agents_blocked": "none"
+   }
+  },
+  {
+   "name": "robots.txt: comments, CRLF, sitemap, crawl-delay",
+   "url": "https://shop.example/a",
+   "page": "<html><body><h1>Blue mug</h1></body></html>",
+   "robots": "# hi\r\nUser-agent: PerplexityBot # bot\r\nCrawl-delay: 5\r\nUser-agent: Google-Extended\r\nDisallow: / \r\nSitemap: https://x/s.xml\r\n",
+   "expect": {
+    "ai_training_blocked": "Google-Extended",
+    "ai_search_blocked": "PerplexityBot",
+    "ai_agents_blocked": "none"
+   }
+  },
+  {
+   "name": "robots.txt: groups for the same bot are combined",
+   "url": "https://shop.example/p/1",
+   "page": "<html><body><h1>Blue mug</h1></body></html>",
+   "robots": "User-agent: GPTBot\nDisallow: /a\n\nUser-agent: ClaudeBot\nDisallow: /b\n\nUser-agent: GPTBot\nDisallow: /p",
+   "expect": {
+    "ai_training_blocked": "GPTBot",
+    "ai_search_blocked": "none",
+    "ai_agents_blocked": "none"
+   }
+  },
+  {
+   "name": "robots.txt: rules before any user-agent are ignored",
+   "url": "https://shop.example/",
+   "page": "<html><body><h1>Blue mug</h1></body></html>",
+   "robots": "Disallow: /\nUser-agent: GPTBot\nAllow: /",
+   "expect": {
+    "ai_training_blocked": "none",
+    "ai_search_blocked": "none",
+    "ai_agents_blocked": "none"
+   }
+  },
+  {
+   "name": "robots.txt: named group overrides *",
+   "url": "https://shop.example/p",
+   "page": "<html><body><h1>Blue mug</h1></body></html>",
+   "robots": "User-agent: *\nDisallow: /\n\nUser-agent: GPTBot\nAllow: /",
+   "expect": {
+    "ai_training_blocked": "ClaudeBot, Google-Extended, Applebot-Extended, meta-externalagent, CCBot, Bytespider",
+    "ai_search_blocked": "OAI-SearchBot, Claude-SearchBot, PerplexityBot",
+    "ai_agents_blocked": "ChatGPT-User, Claude-User, Perplexity-User"
+   }
+  },
+  {
+   "name": "robots.txt: named with empty Disallow = allowed",
+   "url": "https://shop.example/p",
+   "page": "<html><body><h1>Blue mug</h1></body></html>",
+   "robots": "User-agent: CCBot\nDisallow:\n\nUser-agent: *\nDisallow: /",
+   "expect": {
+    "ai_training_blocked": "GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, meta-externalagent, Bytespider",
+    "ai_search_blocked": "OAI-SearchBot, Claude-SearchBot, PerplexityBot",
+    "ai_agents_blocked": "ChatGPT-User, Claude-User, Perplexity-User"
+   }
+  },
+  {
+   "name": "robots.txt: equal-length Allow and Disallow: Allow wins",
+   "url": "https://shop.example/p/1",
+   "page": "<html><body><h1>Blue mug</h1></body></html>",
+   "robots": "User-agent: GPTBot\nDisallow: /p\nAllow: /p",
+   "expect": {
+    "ai_training_blocked": "none",
+    "ai_search_blocked": "none",
+    "ai_agents_blocked": "none"
+   }
+  },
+  {
+   "name": "robots.txt: equal-length Allow and Disallow, other order: Allow still wins",
+   "url": "https://shop.example/p/1",
+   "page": "<html><body><h1>Blue mug</h1></body></html>",
+   "robots": "User-agent: GPTBot\nAllow: /p\nDisallow: /p",
+   "expect": {
+    "ai_training_blocked": "none",
+    "ai_search_blocked": "none",
+    "ai_agents_blocked": "none"
+   }
+  },
+  {
+   "name": "robots.txt: a longer Disallow beats a shorter Allow",
+   "url": "https://shop.example/products/x",
+   "page": "<html><body><h1>Blue mug</h1></body></html>",
+   "robots": "User-agent: GPTBot\nAllow: /\nDisallow: /products/",
+   "expect": {
+    "ai_training_blocked": "GPTBot",
+    "ai_search_blocked": "none",
+    "ai_agents_blocked": "none"
+   }
+  },
+  {
+   "name": "robots.txt: a web page served as robots.txt",
+   "url": "https://shop.example/",
+   "page": "<html><body><h1>Blue mug</h1></body></html>",
+   "robots": "<!doctype html><html><body>Not found</body></html>",
+   "expect": {
+    "ai_training_blocked": "none",
+    "ai_search_blocked": "none",
+    "ai_agents_blocked": "none"
+   }
+  },
+  {
+   "name": "robots.txt: the page's query string is part of the path",
+   "url": "https://shop.example/products/x?variant=1",
+   "page": "<html><body><h1>Blue mug</h1></body></html>",
+   "robots": "User-agent: *\nDisallow: /*?variant=",
+   "expect": {
+    "ai_training_blocked": "GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, meta-externalagent, CCBot, Bytespider",
+    "ai_search_blocked": "OAI-SearchBot, Claude-SearchBot, PerplexityBot",
+    "ai_agents_blocked": "ChatGPT-User, Claude-User, Perplexity-User"
+   }
+  },
+  {
+   "name": "whole row: page could not be fetched (403)",
+   "url": "https://shop.example/products/blue-mug",
+   "page": 403,
+   "expect": {
+    "platform": "could not fetch (HTTP 403)",
+    "product_schema": "",
+    "price": "",
+    "availability": "",
+    "missing_details": "",
+    "payments_shown": "",
+    "marketing_tools": "",
+    "llms_txt": "",
+    "ai_training_blocked": "",
+    "ai_search_blocked": "",
+    "ai_agents_blocked": ""
+   }
+  },
+  {
+   "name": "whole row: page not found (404)",
+   "url": "https://shop.example/products/blue-mug",
+   "page": 404,
+   "expect": {
+    "platform": "could not fetch (HTTP 404)"
+   }
+  },
+  {
+   "name": "whole row: a typical Shopify product page",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<html><head><script src=\"https://cdn.shopify.com/s/files/1/theme.js\"></script><script async src=\"https://www.googletagmanager.com/gtag/js?id=G-ABCDEF1234\"></script><script type=\"application/ld+json\">{\"@type\": \"ProductGroup\", \"brand\": {\"name\": \"Acme\"}, \"hasVariant\": [{\"@type\": \"Product\", \"image\": \"a.jpg\", \"gtin\": \"123\", \"offers\": {\"price\": \"45.00\", \"priceCurrency\": \"GBP\", \"availability\": \"https://schema.org/InStock\"}}]}</script></head><body class=\"shopify-section\"><svg aria-labelledby=\"pi-paypal\"></svg><svg aria-labelledby=\"pi-shopify_pay\"></svg></body></html>",
+   "robots": "User-agent: GPTBot\nDisallow: /\n\nUser-agent: *\nDisallow: /cart\n",
+   "llms": "# Acme\n",
+   "expect": {
+    "url": "https://shop.example/products/blue-mug",
+    "platform": "Shopify",
+    "product_schema": "yes (JSON-LD)",
+    "price": "45.00 GBP",
+    "availability": "InStock",
+    "missing_details": "reviews, shipping, returns",
+    "payments_shown": "PayPal, Shop Pay",
+    "marketing_tools": "Google Analytics",
+    "llms_txt": "yes",
+    "ai_training_blocked": "GPTBot",
+    "ai_search_blocked": "none",
+    "ai_agents_blocked": "none"
+   }
+  }
+ ],
+ "summaries": [
+  {
+   "name": "a mix of platforms, one site refused",
+   "rows": [
+    {
+     "url": "https://a.com/p",
+     "platform": "Shopify",
+     "product_schema": "yes (JSON-LD)",
+     "price": "",
+     "availability": "",
+     "missing_details": "shipping, returns",
+     "llms_txt": "yes",
+     "ai_training_blocked": "GPTBot",
+     "ai_search_blocked": "none",
+     "ai_agents_blocked": "none",
+     "payments_shown": "none found",
+     "marketing_tools": "Klaviyo"
+    },
+    {
+     "url": "https://b.co.uk/p",
+     "platform": "WooCommerce",
+     "product_schema": "yes (JSON-LD)",
+     "price": "",
+     "availability": "",
+     "missing_details": "GTIN/MPN, reviews, shipping, returns",
+     "llms_txt": "no",
+     "ai_training_blocked": "none",
+     "ai_search_blocked": "none",
+     "ai_agents_blocked": "none",
+     "payments_shown": "none found",
+     "marketing_tools": "Google Tag Manager, Google Analytics"
+    },
+    {
+     "url": "https://c.com/p",
+     "platform": "Shopify",
+     "product_schema": "yes (microdata)",
+     "price": "",
+     "availability": "",
+     "missing_details": "none",
+     "llms_txt": "no",
+     "ai_training_blocked": "GPTBot, CCBot",
+     "ai_search_blocked": "OAI-SearchBot",
+     "ai_agents_blocked": "ChatGPT-User",
+     "payments_shown": "none found",
+     "marketing_tools": "none found"
+    },
+    {
+     "url": "https://d.com/x",
+     "platform": "could not fetch (HTTP 403)"
+    },
+    {
+     "url": "https://e.com/p",
+     "platform": "Unknown (custom or headless?)",
+     "product_schema": "no",
+     "price": "",
+     "availability": "",
+     "missing_details": "",
+     "llms_txt": "no",
+     "ai_training_blocked": "no robots.txt",
+     "ai_search_blocked": "no robots.txt",
+     "ai_agents_blocked": "no robots.txt",
+     "payments_shown": "PayPal, Apple Pay",
+     "marketing_tools": "none found"
+    }
+   ],
+   "expect": [
+    "1 could not be fetched: d.com (HTTP 403). HTTP 403 usually means the site turns away automated visitors.",
+    "Platforms: Shopify 2, WooCommerce 1, Unknown (custom or headless?) 1.",
+    "Product data: found on 3 of 4 pages.",
+    "All six details AI shopping agents use: 1 of 3. Missing most often: shipping (2), returns (2), GTIN/MPN (1), reviews (1).",
+    "Payment options shown, out of 4 pages: PayPal 1, Apple Pay 1. None found on 3.",
+    "Marketing tools found, out of 4 sites: Klaviyo 1, Google Tag Manager 1, Google Analytics 1. None found on 2.",
+    "llms.txt: published by 1 of 4 sites.",
+    "AI bots, out of 4 sites checked: training bots blocked by 2, search bots by 1, agent bots by 1."
+   ]
+  },
+  {
+   "name": "ties keep the order first seen",
+   "rows": [
+    {
+     "url": "https://a.com",
+     "platform": "Wix",
+     "product_schema": "no",
+     "price": "",
+     "availability": "",
+     "missing_details": "",
+     "llms_txt": "no",
+     "ai_training_blocked": "none",
+     "ai_search_blocked": "none",
+     "ai_agents_blocked": "none",
+     "payments_shown": "none found",
+     "marketing_tools": "Google Tag Manager"
+    },
+    {
+     "url": "https://b.com",
+     "platform": "EKM",
+     "product_schema": "no",
+     "price": "",
+     "availability": "",
+     "missing_details": "",
+     "llms_txt": "no",
+     "ai_training_blocked": "none",
+     "ai_search_blocked": "none",
+     "ai_agents_blocked": "none",
+     "payments_shown": "PayPal, Apple Pay",
+     "marketing_tools": "none found"
+    },
+    {
+     "url": "https://c.com",
+     "platform": "Wix",
+     "product_schema": "no",
+     "price": "",
+     "availability": "",
+     "missing_details": "",
+     "llms_txt": "no",
+     "ai_training_blocked": "none",
+     "ai_search_blocked": "none",
+     "ai_agents_blocked": "none",
+     "payments_shown": "none found",
+     "marketing_tools": "Google Tag Manager, Meta Pixel"
+    },
+    {
+     "url": "https://d.com",
+     "platform": "EKM",
+     "product_schema": "no",
+     "price": "",
+     "availability": "",
+     "missing_details": "",
+     "llms_txt": "no",
+     "ai_training_blocked": "none",
+     "ai_search_blocked": "none",
+     "ai_agents_blocked": "none",
+     "payments_shown": "PayPal, Clearpay, Apple Pay, Amazon Pay",
+     "marketing_tools": "Google Tag Manager"
+    },
+    {
+     "url": "https://e.com",
+     "platform": "Shopware",
+     "product_schema": "no",
+     "price": "",
+     "availability": "",
+     "missing_details": "",
+     "llms_txt": "no",
+     "ai_training_blocked": "none",
+     "ai_search_blocked": "none",
+     "ai_agents_blocked": "none",
+     "payments_shown": "none found",
+     "marketing_tools": "none found"
+    }
+   ],
+   "expect": [
+    "Platforms: Wix 2, EKM 2, Shopware 1.",
+    "Product data: found on 0 of 5 pages.",
+    "Payment options shown, out of 5 pages: PayPal 2, Apple Pay 2, Clearpay 1, Amazon Pay 1. None found on 3.",
+    "Marketing tools found, out of 5 sites: Google Tag Manager 3, Meta Pixel 1. None found on 2.",
+    "llms.txt: published by 0 of 5 sites.",
+    "AI bots, out of 5 sites checked: training bots blocked by 0, search bots by 0, agent bots by 0."
+   ]
+  },
+  {
+   "name": "one site, nothing missing",
+   "rows": [
+    {
+     "url": "https://only.com/p",
+     "platform": "Shopify",
+     "product_schema": "yes (JSON-LD)",
+     "price": "",
+     "availability": "",
+     "missing_details": "none",
+     "llms_txt": "yes",
+     "ai_training_blocked": "none",
+     "ai_search_blocked": "none",
+     "ai_agents_blocked": "none",
+     "payments_shown": "none found",
+     "marketing_tools": "Google Ads, TikTok Pixel, Klaviyo"
+    }
+   ],
+   "expect": [
+    "Platforms: Shopify 1.",
+    "Product data: found on 1 of 1 page.",
+    "All six details AI shopping agents use: 1 of 1.",
+    "Payment options shown, out of 1 page: none.",
+    "Marketing tools found, out of 1 site: Google Ads 1, TikTok Pixel 1, Klaviyo 1.",
+    "llms.txt: published by 1 of 1 site.",
+    "AI bots, out of 1 site checked: training bots blocked by 0, search bots by 0, agent bots by 0."
+   ]
+  },
+  {
+   "name": "every site failed",
+   "rows": [
+    {
+     "url": "https://a.com",
+     "platform": "could not fetch (timed out)"
+    },
+    {
+     "url": "https://b.com",
+     "platform": "could not fetch (site not found)"
+    }
+   ],
+   "expect": [
+    "2 could not be fetched: a.com (timed out), b.com (site not found)."
+   ]
+  },
+  {
+   "name": "one robots.txt could not be read",
+   "rows": [
+    {
+     "url": "https://a.com",
+     "platform": "Shopify",
+     "product_schema": "no",
+     "price": "",
+     "availability": "",
+     "missing_details": "",
+     "llms_txt": "no",
+     "ai_training_blocked": "could not fetch robots.txt (HTTP 403)",
+     "ai_search_blocked": "could not fetch robots.txt (HTTP 403)",
+     "ai_agents_blocked": "could not fetch robots.txt (HTTP 403)",
+     "payments_shown": "none found",
+     "marketing_tools": "Google Tag Manager, Hotjar"
+    },
+    {
+     "url": "https://b.com",
+     "platform": "Shopify",
+     "product_schema": "no",
+     "price": "",
+     "availability": "",
+     "missing_details": "",
+     "llms_txt": "no",
+     "ai_training_blocked": "Bytespider",
+     "ai_search_blocked": "none",
+     "ai_agents_blocked": "none",
+     "payments_shown": "none found",
+     "marketing_tools": "Google Tag Manager"
+    }
+   ],
+   "expect": [
+    "Platforms: Shopify 2.",
+    "Product data: found on 0 of 2 pages.",
+    "Payment options shown, out of 2 pages: none.",
+    "Marketing tools found, out of 2 sites: Google Tag Manager 2, Hotjar 1.",
+    "llms.txt: published by 0 of 2 sites.",
+    "AI bots, out of 1 site checked: training bots blocked by 1, search bots by 0, agent bots by 0.",
+    "robots.txt could not be checked for 1."
+   ]
+  },
+  {
+   "name": "no payment options or tools found",
+   "rows": [
+    {
+     "url": "https://a.com/p",
+     "platform": "Shopify",
+     "product_schema": "yes (JSON-LD)",
+     "price": "",
+     "availability": "",
+     "missing_details": "shipping, returns",
+     "llms_txt": "yes",
+     "ai_training_blocked": "GPTBot",
+     "ai_search_blocked": "none",
+     "ai_agents_blocked": "none",
+     "payments_shown": "none found",
+     "marketing_tools": "none found"
+    },
+    {
+     "url": "https://b.co.uk/p",
+     "platform": "WooCommerce",
+     "product_schema": "yes (JSON-LD)",
+     "price": "",
+     "availability": "",
+     "missing_details": "GTIN/MPN, reviews, shipping, returns",
+     "llms_txt": "no",
+     "ai_training_blocked": "none",
+     "ai_search_blocked": "none",
+     "ai_agents_blocked": "none",
+     "payments_shown": "none found",
+     "marketing_tools": "none found"
+    }
+   ],
+   "expect": [
+    "Platforms: Shopify 1, WooCommerce 1.",
+    "Product data: found on 2 of 2 pages.",
+    "All six details AI shopping agents use: 0 of 2. Missing most often: shipping (2), returns (2), GTIN/MPN (1), reviews (1).",
+    "Payment options shown, out of 2 pages: none.",
+    "Marketing tools found, out of 2 sites: none.",
+    "llms.txt: published by 1 of 2 sites.",
+    "AI bots, out of 2 sites checked: training bots blocked by 1, search bots by 0, agent bots by 0."
+   ]
+  },
+  {
+   "name": "one site, singular wording",
+   "rows": [
+    {
+     "url": "https://a.com/p",
+     "platform": "Shopify",
+     "product_schema": "yes (JSON-LD)",
+     "price": "",
+     "availability": "",
+     "missing_details": "shipping, returns",
+     "llms_txt": "yes",
+     "ai_training_blocked": "GPTBot",
+     "ai_search_blocked": "none",
+     "ai_agents_blocked": "none",
+     "payments_shown": "PayPal, Klarna",
+     "marketing_tools": "Google Tag Manager"
+    }
+   ],
+   "expect": [
+    "Platforms: Shopify 1.",
+    "Product data: found on 1 of 1 page.",
+    "All six details AI shopping agents use: 0 of 1. Missing most often: shipping (1), returns (1).",
+    "Payment options shown, out of 1 page: PayPal 1, Klarna 1.",
+    "Marketing tools found, out of 1 site: Google Tag Manager 1.",
+    "llms.txt: published by 1 of 1 site.",
+    "AI bots, out of 1 site checked: training bots blocked by 1, search bots by 0, agent bots by 0."
+   ]
+  }
+ ]
+}

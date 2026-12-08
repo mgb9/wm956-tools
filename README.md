@@ -23,6 +23,16 @@ Two minutes later the "Check these sites" button works for everyone. The Worker 
 
 If you ever want to turn the browser version off, set `PROXY` back to `""`. The page then shows a notice and points students to Colab.
 
+## Checking a change (the tests)
+
+The checker exists twice: `site_checker.py`, and the same logic in JavaScript for the browser version. The tests make sure both still give the right answers, and the same answers as each other. They do not use the internet: each test is a small made-up site in `tests/cases.json`.
+
+```
+python3 tests/run.py
+```
+
+It prints how many checks passed, and what went wrong for any that failed. The browser half needs [Node.js](https://nodejs.org); without it only the Python half is checked. Run it after any change to the checking code, and add a made-up site to `tests/cases.json` for anything new the tool should recognise. Students do not need the `tests` folder.
+
 ## Publishing (one-off, about five minutes)
 
 1. On github.com, create a new **public** repository called `wm956-tools`.
