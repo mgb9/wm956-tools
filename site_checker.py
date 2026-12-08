@@ -9,7 +9,7 @@ Give it a list of URLs. For each one it reports:
 Standard library only, so it runs anywhere Python runs (Google Colab is easiest in class).
 Usage:  python site_checker.py https://www.gymshark.com/products/... https://another-shop.com/product/...
 """
-import sys, re, json, csv, urllib.request, urllib.parse
+import sys, re, json, csv, urllib.request, urllib.parse, urllib.error
 
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127 Safari/537.36"
 
@@ -71,22 +71,62 @@ def product_schema(html):
     return (False, None, None, None)
 
 
-def ai_bots_blocked(url):
-    root = "{0.scheme}://{0.netloc}".format(urllib.parse.urlsplit(url))
-    try:
-        robots = fetch(root + "/robots.txt")
-    except Exception:
-        return "no robots.txt"
-    blocked = []
-    agent = None
-    for line in robots.splitlines():
+def parse_robots(text):
+    """Split robots.txt into groups: one or more User-agent lines, then the Allow/Disallow rules under them."""
+    groups, agents, rules = [], [], []
+    for line in text.splitlines():
         line = line.split("#")[0].strip()
-        if line.lower().startswith("user-agent:"):
-            agent = line.split(":", 1)[1].strip()
-        elif line.lower().startswith("disallow:") and agent in AI_BOTS:
-            if line.split(":", 1)[1].strip() == "/":
-                blocked.append(agent)
-    return ", ".join(sorted(set(blocked))) or "none blocked"
+        if ":" not in line:
+            continue
+        field, value = (s.strip() for s in line.split(":", 1))
+        field = field.lower()
+        if field == "user-agent":
+            if rules:  # a User-agent line after some rules starts a new group
+                groups.append((agents, rules))
+                agents, rules = [], []
+            agents.append(value.lower())
+        elif field in ("allow", "disallow") and agents:
+            rules.append((field, value))
+    if agents:
+        groups.append((agents, rules))
+    return groups
+
+
+def rule_matches(pattern, path):
+    """A rule matches paths that start with it. * matches anything; a final $ means 'ends here'."""
+    regex = re.escape(pattern).replace(r"\*", ".*")
+    if regex.endswith(r"\$"):
+        regex = regex[:-2] + "$"
+    return re.match(regex, path) is not None
+
+
+def bot_allowed(groups, bot, path):
+    """A crawler follows the group(s) that name it. Only if none do, it follows the * group.
+    The longest matching rule wins; if an Allow and a Disallow are equally long, Allow wins."""
+    rules = [r for agents, rs in groups if bot.lower() in agents for r in rs]
+    if not any(bot.lower() in agents for agents, _ in groups):
+        rules = [r for agents, rs in groups if "*" in agents for r in rs]
+    verdict, longest = "allow", -1
+    for kind, pattern in rules:
+        if pattern and rule_matches(pattern, path):
+            if len(pattern) > longest or (len(pattern) == longest and kind == "allow"):
+                verdict, longest = kind, len(pattern)
+    return verdict == "allow"
+
+
+def ai_bots_blocked(url):
+    """Which AI crawlers does robots.txt stop from reading this page?"""
+    parts = urllib.parse.urlsplit(url)
+    path = (parts.path or "/") + ("?" + parts.query if parts.query else "")
+    try:
+        robots = fetch(f"{parts.scheme}://{parts.netloc}/robots.txt")
+    except urllib.error.HTTPError as e:
+        return "no robots.txt" if e.code in (404, 410) else f"could not fetch robots.txt (HTTP {e.code})"
+    except Exception as e:
+        return "could not fetch robots.txt (" + e.__class__.__name__ + ")"
+    groups = parse_robots(robots)
+    blocked = [bot for bot in AI_BOTS if not bot_allowed(groups, bot, path)]
+    return ", ".join(blocked) or "none blocked"
 
 
 def check(url):

@@ -39,7 +39,7 @@
 <ul>
   <li><strong>Which platform it runs on</strong> (Shopify, WooCommerce, Adobe Commerce, BigCommerce, Salesforce, Wix, Squarespace, PrestaShop, headless or unknown)</li>
   <li><strong>Whether the page has Product structured data</strong> with a price and stock status. This is what search engines and AI shopping agents read.</li>
-  <li><strong>Whether the site blocks AI crawlers</strong> in its robots.txt (GPTBot, ClaudeBot, Google-Extended, PerplexityBot, CCBot)</li>
+  <li><strong>Whether the site blocks AI crawlers</strong> from that page in its robots.txt (GPTBot, ClaudeBot, Google-Extended, PerplexityBot, CCBot), including rules for all bots (<code>User-agent: *</code>)</li>
 </ul>
 
 <h2>Option 1: run it here</h2>
@@ -78,7 +78,7 @@ https://www.notonthehighstreet.com/"></textarea>
 <p>This tool was written by an AI assistant from a one-sentence request, then tested and corrected. The first version got every Shopify site wrong: it said they had no product data, because Shopify now uses <code>ProductGroup</code> rather than <code>Product</code>. The output looked plausible and was false. Writing the tool took two minutes. Checking it was the real work. Keep that in mind every time you use AI on this module.</p>
 
 <h2>The code (Python version)</h2>
-<p>Read it. It is about 100 lines and there is nothing clever in it. The browser version above is the same logic in JavaScript.</p>
+<p>Read it. It is about 150 lines and there is nothing clever in it. The browser version above is the same logic in JavaScript.</p>
 <pre><code>&quot;&quot;&quot;
 WM956 live demo: a tiny &quot;what is this site built with, and can an AI agent read it?&quot; checker.
 
@@ -90,7 +90,7 @@ Give it a list of URLs. For each one it reports:
 Standard library only, so it runs anywhere Python runs (Google Colab is easiest in class).
 Usage:  python site_checker.py https://www.gymshark.com/products/... https://another-shop.com/product/...
 &quot;&quot;&quot;
-import sys, re, json, csv, urllib.request, urllib.parse
+import sys, re, json, csv, urllib.request, urllib.parse, urllib.error
 
 UA = &quot;Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127 Safari/537.36&quot;
 
@@ -152,22 +152,62 @@ def product_schema(html):
     return (False, None, None, None)
 
 
-def ai_bots_blocked(url):
-    root = &quot;{0.scheme}://{0.netloc}&quot;.format(urllib.parse.urlsplit(url))
-    try:
-        robots = fetch(root + &quot;/robots.txt&quot;)
-    except Exception:
-        return &quot;no robots.txt&quot;
-    blocked = []
-    agent = None
-    for line in robots.splitlines():
+def parse_robots(text):
+    &quot;&quot;&quot;Split robots.txt into groups: one or more User-agent lines, then the Allow/Disallow rules under them.&quot;&quot;&quot;
+    groups, agents, rules = [], [], []
+    for line in text.splitlines():
         line = line.split(&quot;#&quot;)[0].strip()
-        if line.lower().startswith(&quot;user-agent:&quot;):
-            agent = line.split(&quot;:&quot;, 1)[1].strip()
-        elif line.lower().startswith(&quot;disallow:&quot;) and agent in AI_BOTS:
-            if line.split(&quot;:&quot;, 1)[1].strip() == &quot;/&quot;:
-                blocked.append(agent)
-    return &quot;, &quot;.join(sorted(set(blocked))) or &quot;none blocked&quot;
+        if &quot;:&quot; not in line:
+            continue
+        field, value = (s.strip() for s in line.split(&quot;:&quot;, 1))
+        field = field.lower()
+        if field == &quot;user-agent&quot;:
+            if rules:  # a User-agent line after some rules starts a new group
+                groups.append((agents, rules))
+                agents, rules = [], []
+            agents.append(value.lower())
+        elif field in (&quot;allow&quot;, &quot;disallow&quot;) and agents:
+            rules.append((field, value))
+    if agents:
+        groups.append((agents, rules))
+    return groups
+
+
+def rule_matches(pattern, path):
+    &quot;&quot;&quot;A rule matches paths that start with it. * matches anything; a final $ means &#x27;ends here&#x27;.&quot;&quot;&quot;
+    regex = re.escape(pattern).replace(r&quot;\*&quot;, &quot;.*&quot;)
+    if regex.endswith(r&quot;\$&quot;):
+        regex = regex[:-2] + &quot;$&quot;
+    return re.match(regex, path) is not None
+
+
+def bot_allowed(groups, bot, path):
+    &quot;&quot;&quot;A crawler follows the group(s) that name it. Only if none do, it follows the * group.
+    The longest matching rule wins; if an Allow and a Disallow are equally long, Allow wins.&quot;&quot;&quot;
+    rules = [r for agents, rs in groups if bot.lower() in agents for r in rs]
+    if not any(bot.lower() in agents for agents, _ in groups):
+        rules = [r for agents, rs in groups if &quot;*&quot; in agents for r in rs]
+    verdict, longest = &quot;allow&quot;, -1
+    for kind, pattern in rules:
+        if pattern and rule_matches(pattern, path):
+            if len(pattern) &gt; longest or (len(pattern) == longest and kind == &quot;allow&quot;):
+                verdict, longest = kind, len(pattern)
+    return verdict == &quot;allow&quot;
+
+
+def ai_bots_blocked(url):
+    &quot;&quot;&quot;Which AI crawlers does robots.txt stop from reading this page?&quot;&quot;&quot;
+    parts = urllib.parse.urlsplit(url)
+    path = (parts.path or &quot;/&quot;) + (&quot;?&quot; + parts.query if parts.query else &quot;&quot;)
+    try:
+        robots = fetch(f&quot;{parts.scheme}://{parts.netloc}/robots.txt&quot;)
+    except urllib.error.HTTPError as e:
+        return &quot;no robots.txt&quot; if e.code in (404, 410) else f&quot;could not fetch robots.txt (HTTP {e.code})&quot;
+    except Exception as e:
+        return &quot;could not fetch robots.txt (&quot; + e.__class__.__name__ + &quot;)&quot;
+    groups = parse_robots(robots)
+    blocked = [bot for bot in AI_BOTS if not bot_allowed(groups, bot, path)]
+    return &quot;, &quot;.join(blocked) or &quot;none blocked&quot;
 
 
 def check(url):
@@ -224,7 +264,7 @@ async function viaProxy(url) {
   const r = await fetch(PROXY + "?url=" + encodeURIComponent(url));
   const text = await r.text();
   const up = Number(r.headers.get("X-Upstream-Status") || r.status);
-  if (!r.ok || up >= 400) throw new Error(r.ok ? "HTTP " + up : text.slice(0, 80));
+  if (!r.ok || up >= 400) throw Object.assign(new Error(r.ok ? "HTTP " + up : text.slice(0, 80)), { status: up });
   return text;
 }
 
@@ -258,14 +298,49 @@ function productSchema(html) {
   return { has: false, price: "", currency: "", avail: "" };
 }
 
-function botsBlocked(robots) {
-  const blocked = new Set(); let agent = null;
-  for (let line of robots.split(/\r?\n/)) {
-    line = line.split("#")[0].trim(); const low = line.toLowerCase();
-    if (low.startsWith("user-agent:")) agent = line.split(":").slice(1).join(":").trim();
-    else if (low.startsWith("disallow:") && AI_BOTS.includes(agent) && line.split(":").slice(1).join(":").trim() === "/") blocked.add(agent);
+// robots.txt is a list of groups: one or more User-agent lines, then the Allow/Disallow rules under them.
+function parseRobots(text) {
+  const groups = []; let agents = [], rules = [];
+  for (let line of text.split(/\r?\n/)) {
+    line = line.split("#")[0].trim();
+    const i = line.indexOf(":"); if (i < 0) continue;
+    const field = line.slice(0, i).trim().toLowerCase(), value = line.slice(i + 1).trim();
+    if (field === "user-agent") {
+      if (rules.length) { groups.push([agents, rules]); agents = []; rules = []; } // User-agent after rules = new group
+      agents.push(value.toLowerCase());
+    } else if ((field === "allow" || field === "disallow") && agents.length) rules.push([field, value]);
   }
-  return blocked.size ? [...blocked].sort().join(", ") : "none blocked";
+  if (agents.length) groups.push([agents, rules]);
+  return groups;
+}
+
+// A rule matches paths that start with it. * matches anything; a final $ means "ends here".
+function ruleMatches(pattern, path) {
+  let re = pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*");
+  if (re.endsWith("\\$")) re = re.slice(0, -2) + "$";
+  return new RegExp("^" + re).test(path);
+}
+
+// A crawler follows the group(s) that name it; only if none do, the * group.
+// The longest matching rule wins; if an Allow and a Disallow are equally long, Allow wins.
+function botAllowed(groups, bot, path) {
+  const b = bot.toLowerCase();
+  const named = groups.filter(([agents]) => agents.includes(b));
+  const rules = (named.length ? named : groups.filter(([agents]) => agents.includes("*"))).flatMap(([, rs]) => rs);
+  let verdict = "allow", longest = -1;
+  for (const [kind, pattern] of rules) {
+    if (pattern && ruleMatches(pattern, path) && (pattern.length > longest || (pattern.length === longest && kind === "allow"))) {
+      verdict = kind; longest = pattern.length;
+    }
+  }
+  return verdict === "allow";
+}
+
+// Which AI crawlers does robots.txt stop from reading this page?
+function botsBlocked(robots, path) {
+  const groups = parseRobots(robots);
+  const blocked = AI_BOTS.filter(bot => !botAllowed(groups, bot, path));
+  return blocked.length ? blocked.join(", ") : "none blocked";
 }
 
 async function check(url) {
@@ -275,7 +350,9 @@ async function check(url) {
     row.platform = platform(html);
     const s = productSchema(html);
     row.schema = s.has ? "yes" : "no"; row.price = s.price ? (s.price + " " + s.currency).trim() : ""; row.avail = s.avail;
-    try { row.bots = botsBlocked(await viaProxy(new URL(url).origin + "/robots.txt")); } catch { row.bots = "no robots.txt"; }
+    const u = new URL(url);
+    try { row.bots = botsBlocked(await viaProxy(u.origin + "/robots.txt"), u.pathname + u.search); }
+    catch (e) { row.bots = [404, 410].includes(e.status) ? "no robots.txt" : "could not fetch robots.txt (" + (e.status ? "HTTP " + e.status : e.message) + ")"; }
   } catch (e) {
     row.platform = "could not fetch (" + e.message + ")";
   }
