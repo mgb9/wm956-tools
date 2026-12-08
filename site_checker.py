@@ -8,10 +8,14 @@ Give it a list of URLs. For each one it reports:
   - whether the site publishes an llms.txt file for AI tools
   - which AI crawlers the site's robots.txt blocks from that page: training, search and agent bots
 
+It checks up to 8 sites at once, then prints a short comparison you can adapt for a report.
+
 Standard library only, so it runs anywhere Python runs (Google Colab is easiest in class).
 Usage:  python site_checker.py https://www.gymshark.com/products/... https://another-shop.com/product/...
 """
-import sys, re, json, csv, socket, ssl, urllib.request, urllib.parse, urllib.error
+import sys, re, json, csv, socket, ssl, datetime, urllib.request, urllib.parse, urllib.error
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127 Safari/537.36"
 
@@ -238,6 +242,8 @@ def check(url):
     row["platform"] = platform(html)
     kind, price, cur, avail, missing = product_schema(html)
     row["product_schema"] = f"yes ({kind})" if kind else "no"
+    if isinstance(price, float) and price.is_integer():
+        price = int(price)  # show 12.0 as 12, as the browser version does
     row["price"] = f"{price} {cur or ''}".strip() if price else ""
     row["availability"] = avail or ""
     row["missing_details"] = (", ".join(missing) or "none") if kind else ""
@@ -247,16 +253,64 @@ def check(url):
     return row
 
 
+COLUMNS = ["url", "platform", "product_schema", "price", "availability", "missing_details", "llms_txt",
+           "ai_training_blocked", "ai_search_blocked", "ai_agents_blocked"]
+
+
+def check_all(urls, at_once=8):
+    """Check several sites at the same time (each one mostly waits for the network). Keeps the order."""
+    with ThreadPoolExecutor(max_workers=at_once) as pool:
+        return list(pool.map(check, urls))
+
+
+def summary(rows):
+    """A few plain sentences comparing the sites, to adapt for a report. Same wording as the browser version."""
+    def count(n, word):  # "1 site", "2 sites"
+        return f"{n} {word}{'' if n == 1 else 's'}"
+    today = datetime.date.today()
+    lines = [f"Checked {count(len(rows), 'site')} on {today.day} {today:%B %Y}."]
+    ok = [r for r in rows if not r["platform"].startswith("could not fetch")]
+    # e.g. "www.argos.co.uk (HTTP 403)": the site's name and the reason in brackets from "could not fetch (...)"
+    failed = [r["url"].split("/")[2] + r["platform"][len("could not fetch"):] for r in rows if r not in ok]
+    if failed:
+        line = f"{len(failed)} could not be fetched: " + ", ".join(failed) + "."
+        if any("HTTP 403" in f for f in failed):
+            line += " HTTP 403 usually means the site turns away automated visitors."
+        lines.append(line)
+    if not ok:
+        return lines
+    platforms = Counter(r["platform"] for r in ok)
+    lines.append("Platforms: " + ", ".join(f"{name} {count}" for name, count in platforms.most_common()) + ".")
+    with_data = [r for r in ok if r["product_schema"] != "no"]
+    lines.append(f"Product data: found on {len(with_data)} of {count(len(ok), 'page')}.")
+    if with_data:
+        complete = sum(1 for r in with_data if r["missing_details"] == "none")
+        missing = Counter(d for r in with_data for d in r["missing_details"].split(", ") if d != "none")
+        line = f"All six details AI shopping agents use: {complete} of {len(with_data)}."
+        if missing:
+            line += " Missing most often: " + ", ".join(f"{d} ({c})" for d, c in missing.most_common()) + "."
+        lines.append(line)
+    llms = sum(1 for r in ok if r["llms_txt"] == "yes")
+    lines.append(f"llms.txt: published by {llms} of {count(len(ok), 'site')}.")
+    checked = [r for r in ok if not r["ai_training_blocked"].startswith("could not")]
+    if checked:
+        blocking = {g: sum(1 for r in checked if r[f"ai_{g}_blocked"] not in ("none", "no robots.txt")) for g in AI_BOTS}
+        lines.append(f"AI bots, out of {count(len(checked), 'site')} checked: training bots blocked by {blocking['training']}, "
+                     f"search bots by {blocking['search']}, agent bots by {blocking['agents']}.")
+    if len(checked) < len(ok):
+        lines.append(f"robots.txt could not be checked for {len(ok) - len(checked)}.")
+    return lines
+
+
 if __name__ == "__main__":
     urls = sys.argv[1:] or [u.strip() for u in sys.stdin if u.strip()]
-    rows = [check(u) for u in urls]
-    cols = ["url", "platform", "product_schema", "price", "availability", "missing_details", "llms_txt",
-            "ai_training_blocked", "ai_search_blocked", "ai_agents_blocked"]
+    rows = check_all(urls)
     with open("site_check.csv", "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=cols); w.writeheader(); w.writerows(rows)
+        w = csv.DictWriter(f, fieldnames=COLUMNS); w.writeheader(); w.writerows(rows)
     for r in rows:
         print("\n" + r["url"])
-        for c in cols[1:]:
+        for c in COLUMNS[1:]:
             if r.get(c):
                 print(f"  {c:20} {r[c]}")
+    print("\nSummary for your report:\n  " + "\n  ".join(summary(rows)))
     print("\nSaved site_check.csv")

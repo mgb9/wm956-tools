@@ -31,6 +31,8 @@
   thead th { background:#eee; }
   tbody th { font-weight:normal; word-break: break-all; min-width: 170px; max-width: 260px; }
   .status { color:var(--muted); font-size: 14px; margin: 8px 0; }
+  dl.guide dt { font-weight:bold; color:var(--accent); margin-top: 12px; }
+  dl.guide dd { margin: 2px 0 0 0; }
   .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
   footer { color:var(--muted); font-size: 13px; margin-top: 40px; border-top:1px solid var(--line); padding-top: 12px; }
   @media (max-width: 640px) { table { font-size: 12px; } th, td { padding: 4px; } }
@@ -73,6 +75,12 @@ https://www.notonthehighstreet.com/"></textarea>
 <caption id="results-caption">Results <span class="hint" style="font-weight:normal">(scroll sideways to see every column on a small screen)</span></caption>
 <thead><tr><th scope="col">URL</th><th scope="col">Platform</th><th scope="col">Product data</th><th scope="col">Price</th><th scope="col">Availability</th><th scope="col">Missing details</th><th scope="col">llms.txt</th><th scope="col">AI training bots blocked</th><th scope="col">AI search bots blocked</th><th scope="col">AI agent bots blocked</th><th scope="col">Check it yourself</th></tr></thead>
 <tbody></tbody></table></div>
+<div class="ok" id="summary-box" hidden>
+  <h3 style="margin-top:0">Summary for your report</h3>
+  <ul id="summary"></ul>
+  <p style="margin:0 0 8px">Adapt these sentences rather than pasting them: say what they mean for your business, using <a href="#reading">Reading the results</a>.</p>
+  <button class="btn alt" id="copy-summary">Copy summary</button> <span class="status" id="copy-status" role="status" aria-live="polite"></span>
+</div>
 
 <h2>Option 2: run it in Google Colab</h2>
 <p>
@@ -82,9 +90,26 @@ https://www.notonthehighstreet.com/"></textarea>
 <ol>
   <li>Open the notebook (you need a Google account; it is free).</li>
   <li>Click <strong>Runtime &gt; Run all</strong>. The first cell downloads the script.</li>
-  <li>Edit the URL list in the second cell and run it again. The last cell downloads <code>site_check.csv</code>.</li>
+  <li>Edit the URL list in the second cell and run it again. You get a results table and a summary for your report. The last cell downloads <code>site_check.csv</code>.</li>
 </ol>
 <p>Colab is the reliable route if the browser version says "could not fetch" for a site, and it is the one to use if you want to change the code.</p>
+
+<h2 id="reading">Reading the results</h2>
+<p>Each column, what it tells you, and a question to take into your report.</p>
+<dl class="guide">
+  <dt>Platform</dt>
+  <dd>What the shop is built on, recognised from code the platform adds to every page. Hosted platforms such as Shopify, Wix, Squarespace and EKM are quick to set up; Salesforce Commerce Cloud and Adobe Commerce usually mean a large retailer with its own development team. "Headless" means a custom front end on top of a separate commerce system. "Unknown" means a custom build, or a platform the tool does not know. "Could not fetch (HTTP 403)" means the site turned the tool away, which is a finding in itself. <em>Ask: what does each competitor's choice say about its size, budget and how fast it can change?</em></dd>
+  <dt>Product data, Price, Availability</dt>
+  <dd>Whether the page describes the product in a format machines read (schema.org), and the price and stock status it states. Without it, search engines and AI agents have to guess from the page text. "No" on a home or category page is normal, so check you used a product page. If the price here differs from the price on screen, the data is out of date. <em>Ask: can a machine read this shop's products as easily as a person can?</em></dd>
+  <dt>Missing details</dt>
+  <dd>Which of six details are absent from the product data. A <strong>GTIN</strong> (barcode) or <strong>MPN</strong> (manufacturer part number) lets an agent match the same product across shops to compare prices. <strong>Reviews</strong> help it rank products. <strong>Shipping</strong> and <strong>returns</strong> answer the questions shoppers ask before buying. <strong>Image</strong> and <strong>brand</strong> are basic, but not every shop includes them. A shop might publish shipping or returns details elsewhere on its site; this column only covers the product data on the page you checked. <em>Ask: which gaps would be cheap to fix, and which competitor is best prepared for AI shopping?</em></dd>
+  <dt>llms.txt</dt>
+  <dd>Whether the site publishes a plain-text guide for AI tools at <code>/llms.txt</code>. It is a 2024 proposal rather than a standard, and it is not clear which AI tools read it, so "yes" is a sign that the business is thinking about AI. Open the file and read what it says. <em>Ask: is this early adoption, or a file nobody maintains?</em></dd>
+  <dt>AI training, search and agent bots blocked</dt>
+  <dd>Which AI bots robots.txt tells to stay away from the page. Blocking <strong>training</strong> bots keeps pages out of future AI models but does not hide the shop. Blocking <strong>search</strong> bots makes it less likely to appear in AI answers. Blocking <strong>agent</strong> bots turns away assistants that shoppers send to look at a page for them. Many shops block none. robots.txt is a request, not a lock. <em>Ask: does the shop's choice fit its strategy? Wanting to appear in AI answers while blocking search bots does not add up.</em></dd>
+  <dt>Check it yourself</dt>
+  <dd>Links to free tools for checking one result by hand: Google's Schema.org validator (the product data), PageSpeed Insights (how fast the page loads) and WAVE (accessibility problems). Use at least one, and say in your report that you did.</dd>
+</dl>
 
 <div class="ok"><strong>Using the results in your report.</strong> This is research about other organisations' public websites. You can use what you find in your business report, with the date you checked. It is not analytics data about real visitors, so the ethics rule on the Analytics Tools page does not apply here.</div>
 
@@ -95,7 +120,7 @@ https://www.notonthehighstreet.com/"></textarea>
 <p>This tool was written by an AI assistant from a one-sentence request, then tested and corrected. The first version got every Shopify site wrong: it said they had no product data, because Shopify now uses <code>ProductGroup</code> rather than <code>Product</code>. The output looked plausible and was false. Writing the tool took two minutes. Checking it was the real work. Keep that in mind every time you use AI on this module.</p>
 
 <h2>The code (Python version)</h2>
-<p>Read it. It is about 260 lines and there is nothing clever in it. The browser version above is the same logic in JavaScript.</p>
+<p>Read it. It is about 320 lines and there is nothing clever in it. The browser version above is the same logic in JavaScript.</p>
 <pre><code>&quot;&quot;&quot;
 WM956 live demo: a tiny &quot;what is this site built with, and can an AI agent read it?&quot; checker.
 
@@ -106,10 +131,14 @@ Give it a list of URLs. For each one it reports:
   - whether the site publishes an llms.txt file for AI tools
   - which AI crawlers the site&#x27;s robots.txt blocks from that page: training, search and agent bots
 
+It checks up to 8 sites at once, then prints a short comparison you can adapt for a report.
+
 Standard library only, so it runs anywhere Python runs (Google Colab is easiest in class).
 Usage:  python site_checker.py https://www.gymshark.com/products/... https://another-shop.com/product/...
 &quot;&quot;&quot;
-import sys, re, json, csv, socket, ssl, urllib.request, urllib.parse, urllib.error
+import sys, re, json, csv, socket, ssl, datetime, urllib.request, urllib.parse, urllib.error
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 
 UA = &quot;Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127 Safari/537.36&quot;
 
@@ -336,6 +365,8 @@ def check(url):
     row[&quot;platform&quot;] = platform(html)
     kind, price, cur, avail, missing = product_schema(html)
     row[&quot;product_schema&quot;] = f&quot;yes ({kind})&quot; if kind else &quot;no&quot;
+    if isinstance(price, float) and price.is_integer():
+        price = int(price)  # show 12.0 as 12, as the browser version does
     row[&quot;price&quot;] = f&quot;{price} {cur or &#x27;&#x27;}&quot;.strip() if price else &quot;&quot;
     row[&quot;availability&quot;] = avail or &quot;&quot;
     row[&quot;missing_details&quot;] = (&quot;, &quot;.join(missing) or &quot;none&quot;) if kind else &quot;&quot;
@@ -345,18 +376,66 @@ def check(url):
     return row
 
 
+COLUMNS = [&quot;url&quot;, &quot;platform&quot;, &quot;product_schema&quot;, &quot;price&quot;, &quot;availability&quot;, &quot;missing_details&quot;, &quot;llms_txt&quot;,
+           &quot;ai_training_blocked&quot;, &quot;ai_search_blocked&quot;, &quot;ai_agents_blocked&quot;]
+
+
+def check_all(urls, at_once=8):
+    &quot;&quot;&quot;Check several sites at the same time (each one mostly waits for the network). Keeps the order.&quot;&quot;&quot;
+    with ThreadPoolExecutor(max_workers=at_once) as pool:
+        return list(pool.map(check, urls))
+
+
+def summary(rows):
+    &quot;&quot;&quot;A few plain sentences comparing the sites, to adapt for a report. Same wording as the browser version.&quot;&quot;&quot;
+    def count(n, word):  # &quot;1 site&quot;, &quot;2 sites&quot;
+        return f&quot;{n} {word}{&#x27;&#x27; if n == 1 else &#x27;s&#x27;}&quot;
+    today = datetime.date.today()
+    lines = [f&quot;Checked {count(len(rows), &#x27;site&#x27;)} on {today.day} {today:%B %Y}.&quot;]
+    ok = [r for r in rows if not r[&quot;platform&quot;].startswith(&quot;could not fetch&quot;)]
+    # e.g. &quot;www.argos.co.uk (HTTP 403)&quot;: the site&#x27;s name and the reason in brackets from &quot;could not fetch (...)&quot;
+    failed = [r[&quot;url&quot;].split(&quot;/&quot;)[2] + r[&quot;platform&quot;][len(&quot;could not fetch&quot;):] for r in rows if r not in ok]
+    if failed:
+        line = f&quot;{len(failed)} could not be fetched: &quot; + &quot;, &quot;.join(failed) + &quot;.&quot;
+        if any(&quot;HTTP 403&quot; in f for f in failed):
+            line += &quot; HTTP 403 usually means the site turns away automated visitors.&quot;
+        lines.append(line)
+    if not ok:
+        return lines
+    platforms = Counter(r[&quot;platform&quot;] for r in ok)
+    lines.append(&quot;Platforms: &quot; + &quot;, &quot;.join(f&quot;{name} {count}&quot; for name, count in platforms.most_common()) + &quot;.&quot;)
+    with_data = [r for r in ok if r[&quot;product_schema&quot;] != &quot;no&quot;]
+    lines.append(f&quot;Product data: found on {len(with_data)} of {count(len(ok), &#x27;page&#x27;)}.&quot;)
+    if with_data:
+        complete = sum(1 for r in with_data if r[&quot;missing_details&quot;] == &quot;none&quot;)
+        missing = Counter(d for r in with_data for d in r[&quot;missing_details&quot;].split(&quot;, &quot;) if d != &quot;none&quot;)
+        line = f&quot;All six details AI shopping agents use: {complete} of {len(with_data)}.&quot;
+        if missing:
+            line += &quot; Missing most often: &quot; + &quot;, &quot;.join(f&quot;{d} ({c})&quot; for d, c in missing.most_common()) + &quot;.&quot;
+        lines.append(line)
+    llms = sum(1 for r in ok if r[&quot;llms_txt&quot;] == &quot;yes&quot;)
+    lines.append(f&quot;llms.txt: published by {llms} of {count(len(ok), &#x27;site&#x27;)}.&quot;)
+    checked = [r for r in ok if not r[&quot;ai_training_blocked&quot;].startswith(&quot;could not&quot;)]
+    if checked:
+        blocking = {g: sum(1 for r in checked if r[f&quot;ai_{g}_blocked&quot;] not in (&quot;none&quot;, &quot;no robots.txt&quot;)) for g in AI_BOTS}
+        lines.append(f&quot;AI bots, out of {count(len(checked), &#x27;site&#x27;)} checked: training bots blocked by {blocking[&#x27;training&#x27;]}, &quot;
+                     f&quot;search bots by {blocking[&#x27;search&#x27;]}, agent bots by {blocking[&#x27;agents&#x27;]}.&quot;)
+    if len(checked) &lt; len(ok):
+        lines.append(f&quot;robots.txt could not be checked for {len(ok) - len(checked)}.&quot;)
+    return lines
+
+
 if __name__ == &quot;__main__&quot;:
     urls = sys.argv[1:] or [u.strip() for u in sys.stdin if u.strip()]
-    rows = [check(u) for u in urls]
-    cols = [&quot;url&quot;, &quot;platform&quot;, &quot;product_schema&quot;, &quot;price&quot;, &quot;availability&quot;, &quot;missing_details&quot;, &quot;llms_txt&quot;,
-            &quot;ai_training_blocked&quot;, &quot;ai_search_blocked&quot;, &quot;ai_agents_blocked&quot;]
+    rows = check_all(urls)
     with open(&quot;site_check.csv&quot;, &quot;w&quot;, newline=&quot;&quot;) as f:
-        w = csv.DictWriter(f, fieldnames=cols); w.writeheader(); w.writerows(rows)
+        w = csv.DictWriter(f, fieldnames=COLUMNS); w.writeheader(); w.writerows(rows)
     for r in rows:
         print(&quot;\n&quot; + r[&quot;url&quot;])
-        for c in cols[1:]:
+        for c in COLUMNS[1:]:
             if r.get(c):
                 print(f&quot;  {c:20} {r[c]}&quot;)
+    print(&quot;\nSummary for your report:\n  &quot; + &quot;\n  &quot;.join(summary(rows)))
     print(&quot;\nSaved site_check.csv&quot;)
 </code></pre>
 
@@ -558,12 +637,46 @@ async function check(url) {
   return row;
 }
 
+// A few plain sentences comparing the sites, to adapt for a report. Same wording as the Python version.
+function summary(rows) {
+  const count = (n, word) => n + " " + word + (n === 1 ? "" : "s");  // "1 site", "2 sites"
+  const today = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  const lines = ["Checked " + count(rows.length, "site") + " on " + today + "."];
+  const ok = rows.filter(r => !r.platform.startsWith("could not fetch"));
+  // e.g. "www.argos.co.uk (HTTP 403)": the site's name and the reason in brackets from "could not fetch (...)"
+  const failed = rows.filter(r => !ok.includes(r)).map(r => r.url.split("/")[2] + r.platform.slice("could not fetch".length));
+  if (failed.length) lines.push(failed.length + " could not be fetched: " + failed.join(", ") + "."
+    + (failed.some(f => f.includes("HTTP 403")) ? " HTTP 403 usually means the site turns away automated visitors." : ""));
+  if (!ok.length) return lines;
+  // count things, most common first (ties keep the order they were first seen, as in Python)
+  const mostCommon = items => { const c = new Map(); for (const x of items) c.set(x, (c.get(x) || 0) + 1); return [...c].sort((a, b) => b[1] - a[1]); };
+  lines.push("Platforms: " + mostCommon(ok.map(r => r.platform)).map(([name, count]) => name + " " + count).join(", ") + ".");
+  const withData = ok.filter(r => r.schema !== "no");
+  lines.push("Product data: found on " + withData.length + " of " + count(ok.length, "page") + ".");
+  if (withData.length) {
+    const complete = withData.filter(r => r.missing === "none").length;
+    const missing = mostCommon(withData.flatMap(r => r.missing.split(", ")).filter(d => d !== "none"));
+    let line = "All six details AI shopping agents use: " + complete + " of " + withData.length + ".";
+    if (missing.length) line += " Missing most often: " + missing.map(([d, c]) => d + " (" + c + ")").join(", ") + ".";
+    lines.push(line);
+  }
+  lines.push("llms.txt: published by " + ok.filter(r => r.llms === "yes").length + " of " + count(ok.length, "site") + ".");
+  const checked = ok.filter(r => !r.training.startsWith("could not"));
+  if (checked.length) {
+    const blocking = g => checked.filter(r => !["none", "no robots.txt"].includes(r[g])).length;
+    lines.push("AI bots, out of " + count(checked.length, "site") + " checked: training bots blocked by " + blocking("training")
+      + ", search bots by " + blocking("search") + ", agent bots by " + blocking("agents") + ".");
+  }
+  if (checked.length < ok.length) lines.push("robots.txt could not be checked for " + (ok.length - checked.length) + ".");
+  return lines;
+}
+
 const $ = s => document.querySelector(s);
 const CHECKS = [["Schema", "validator.schema.org/#url=", "Schema.org validator"], ["Speed", "pagespeed.web.dev/analysis?url=", "PageSpeed Insights"], ["WAVE", "wave.webaim.org/report#/", "WAVE accessibility report"]];
 let rows = [];
 function render() {
   const tb = $("#results tbody"); tb.textContent = "";
-  for (const r of rows) {
+  for (const r of rows.filter(Boolean)) {  // rows still being checked are empty for now
     const tr = document.createElement("tr");
     const th = document.createElement("th"); th.scope = "row"; th.textContent = r.url; tr.appendChild(th);
     for (const c of [r.platform, r.schema, r.price, r.avail, r.missing, r.llms, r.training, r.search, r.agents]) {
@@ -579,7 +692,7 @@ function render() {
     });
     tr.appendChild(td); tb.appendChild(tr);
   }
-  $("#results-wrap").hidden = rows.length === 0; $("#csv").disabled = rows.length === 0;
+  $("#results-wrap").hidden = !rows.some(Boolean);
 }
 
 $("#example").onclick = () => { $("#urls").value = $("#urls").placeholder; };
@@ -587,14 +700,29 @@ $("#run").onclick = async () => {
   const all = $("#urls").value.split(/\s+/).map(u => u.trim()).filter(u => /^https?:\/\//i.test(u));
   const urls = all.slice(0, 20), skipped = all.length - urls.length;
   if (!urls.length) { $("#status").textContent = "Paste at least one URL starting with http:// or https://"; return; }
-  rows = []; render(); $("#run").disabled = true;
-  for (const [i, u] of urls.entries()) {
-    $("#status").textContent = "Checking " + (i + 1) + " of " + urls.length + ": " + u;
-    rows.push(await check(u)); render();
-  }
+  rows = new Array(urls.length); render(); $("#run").disabled = true; $("#csv").disabled = true; $("#summary-box").hidden = true;
+  // check 4 sites at a time: each one mostly waits for the network
+  let next = 0, done = 0;
+  $("#status").textContent = "Checking " + urls.length + " site" + (urls.length > 1 ? "s" : "") + "...";
+  const worker = async () => {
+    while (next < urls.length) {
+      const i = next++;
+      rows[i] = await check(urls[i]); done++; render();
+      $("#status").textContent = "Checked " + done + " of " + urls.length + "...";
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(4, urls.length) }, worker));
   $("#status").textContent = "Done. " + rows.length + " site" + (rows.length > 1 ? "s" : "") + " checked on " + new Date().toLocaleDateString("en-GB") + ". Now verify one by hand."
     + (skipped ? " " + skipped + " more URL" + (skipped > 1 ? "s were" : " was") + " skipped: the limit is 20 at a time." : "");
-  $("#run").disabled = false;
+  const list = $("#summary"); list.textContent = "";
+  for (const line of summary(rows)) { const li = document.createElement("li"); li.textContent = line; list.appendChild(li); }
+  $("#summary-box").hidden = false; $("#copy-status").textContent = "";
+  $("#run").disabled = false; $("#csv").disabled = false;
+};
+$("#copy-summary").onclick = async () => {
+  const text = [...$("#summary").children].map(li => li.textContent).join("\n");
+  try { await navigator.clipboard.writeText(text); $("#copy-status").textContent = "Copied."; }
+  catch { $("#copy-status").textContent = "Could not copy: select the text and copy it instead."; }
 };
 $("#csv").onclick = () => {
   const head = ["url", "platform", "product_schema", "price", "availability", "missing_details", "llms_txt", "ai_training_blocked", "ai_search_blocked", "ai_agents_blocked"];
