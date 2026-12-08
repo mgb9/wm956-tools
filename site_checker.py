@@ -29,7 +29,7 @@ FINGERPRINTS = [
     # any page that merely links to Squarespace, such as reviews and blog posts about it.
     ("Squarespace",    [r"<!-- This is Squarespace\. -->", r"Static\.SQUARESPACE_CONTEXT", r"assets\.squarespace\.com"]),
     ("PrestaShop",     [r"prestashop", r"/modules/ps_"]),
-    ("commercetools / headless (Next.js)", [r"_next/static", r"__NEXT_DATA__"]),
+    ("Headless (Next.js)", [r"_next/static", r"__NEXT_DATA__"]),
 ]
 
 AI_BOTS = ["GPTBot", "ClaudeBot", "Google-Extended", "PerplexityBot", "CCBot"]
