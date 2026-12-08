@@ -25,7 +25,7 @@
   .ok { border-left: 4px solid var(--accent); background:#f6f2f9; padding: 10px 14px; margin: 16px 0; }
   .warn { border-left: 4px solid #e0a800; background:#fff8e1; padding: 10px 14px; margin: 16px 0; }
   .scroll { overflow:auto; }
-  table { border-collapse: collapse; width:100%; min-width: 1040px; font-size: 14px; }
+  table { border-collapse: collapse; width:100%; min-width: 1280px; font-size: 14px; }
   caption { text-align:left; font-weight:bold; padding: 6px 0; }
   th, td { border:1px solid var(--line); padding: 6px 8px; text-align:left; vertical-align:top; }
   thead th { background:#eee; }
@@ -48,6 +48,8 @@
   <li><strong>Which platform it runs on</strong> (Shopify, WooCommerce, Adobe Commerce, BigCommerce, Salesforce, Wix, Squarespace, PrestaShop, Shopware, EKM, Visualsoft, WordPress without a shop, headless or unknown)</li>
   <li><strong>Whether the page has Product structured data</strong> with a price and stock status, in either of the two formats sites use (JSON-LD, or the older microdata). This is what search engines and AI shopping agents read.</li>
   <li><strong>Which product details are missing from that data</strong>, out of six that AI shopping agents and Google's shopping results use to compare products: image, brand, GTIN/MPN (barcode or manufacturer part number), reviews, shipping and returns. Missing details make a product harder for an agent to recommend.</li>
+  <li><strong>Which payment options the page shows</strong>: PayPal, Klarna, Clearpay, Apple Pay, Google Pay, Shop Pay and Amazon Pay, from their logos, buttons and widgets.</li>
+  <li><strong>Which marketing tools the site loads</strong>: Google Tag Manager, Google Analytics, Google Ads, Meta Pixel, TikTok Pixel, Pinterest Tag, Klaviyo (email), Hotjar and Microsoft Clarity (visit recordings), and Trustpilot, Yotpo, Feefo and Reviews.io (reviews).</li>
   <li><strong>Whether the site has an llms.txt file</strong>: a plain-text guide to the site written for AI tools. It is a proposal rather than a standard, and it is not clear which AI tools read it, so treat "yes" as a sign of intent. Open the file and read it: one shop we checked had an llms.txt that only advertised the agency that built its site.</li>
   <li><strong>Which AI bots the site's robots.txt blocks from that page</strong>, in three groups:
     <ul>
@@ -73,7 +75,7 @@ https://www.notonthehighstreet.com/"></textarea>
 <div class="status" id="status" role="status" aria-live="polite"></div>
 <div class="scroll" id="results-wrap" role="region" aria-labelledby="results-caption" tabindex="0" hidden><table id="results">
 <caption id="results-caption">Results <span class="hint" style="font-weight:normal">(scroll sideways to see every column on a small screen)</span></caption>
-<thead><tr><th scope="col">URL</th><th scope="col">Platform</th><th scope="col">Product data</th><th scope="col">Price</th><th scope="col">Availability</th><th scope="col">Missing details</th><th scope="col">llms.txt</th><th scope="col">AI training bots blocked</th><th scope="col">AI search bots blocked</th><th scope="col">AI agent bots blocked</th><th scope="col">Check it yourself</th></tr></thead>
+<thead><tr><th scope="col">URL</th><th scope="col">Platform</th><th scope="col">Product data</th><th scope="col">Price</th><th scope="col">Availability</th><th scope="col">Missing details</th><th scope="col">Payment options shown</th><th scope="col">Marketing tools found</th><th scope="col">llms.txt</th><th scope="col">AI training bots blocked</th><th scope="col">AI search bots blocked</th><th scope="col">AI agent bots blocked</th><th scope="col">Check it yourself</th></tr></thead>
 <tbody></tbody></table></div>
 <div class="ok" id="summary-box" hidden>
   <h3 style="margin-top:0">Summary for your report</h3>
@@ -103,6 +105,10 @@ https://www.notonthehighstreet.com/"></textarea>
   <dd>Whether the page describes the product in a format machines read (schema.org), and the price and stock status it states. Without it, search engines and AI agents have to guess from the page text. "No" on a home or category page is normal, so check you used a product page. If the price here differs from the price on screen, the data is out of date. <em>Ask: can a machine read this shop's products as easily as a person can?</em></dd>
   <dt>Missing details</dt>
   <dd>Which of six details are absent from the product data. A <strong>GTIN</strong> (barcode) or <strong>MPN</strong> (manufacturer part number) lets an agent match the same product across shops to compare prices. <strong>Reviews</strong> help it rank products. <strong>Shipping</strong> and <strong>returns</strong> answer the questions shoppers ask before buying. <strong>Image</strong> and <strong>brand</strong> are basic, but not every shop includes them. A shop might publish shipping or returns details elsewhere on its site; this column only covers the product data on the page you checked. <em>Ask: which gaps would be cheap to fix, and which competitor is best prepared for AI shopping?</em></dd>
+  <dt>Payment options shown</dt>
+  <dd>Payment methods the page shows as a logo, button or widget, or loads the provider's own code for. Card payments (Visa, Mastercard) are left out because nearly every shop takes them. <strong>Klarna</strong> and <strong>Clearpay</strong> are "buy now, pay later": the shopper pays in instalments, and the shop pays a higher fee than for a card in the hope of bigger and more frequent orders. <strong>Apple Pay</strong>, <strong>Google Pay</strong>, <strong>Shop Pay</strong> and <strong>PayPal</strong> are faster checkouts that save typing in card and address details. Checkout pages often offer more than the product page shows, and "none found" can mean the shop does not show logos rather than not offering the method. <em>Ask: who are these options for, and what does offering pay-later say about the shop's customers and prices?</em></dd>
+  <dt>Marketing tools found</dt>
+  <dd>Tools the site loads to measure visitors, run adverts, send emails and show reviews, recognised from the code they add. <strong>Google Tag Manager</strong> is a container that loads other tools after the page arrives, so the tool cannot see what it loads: if it is the only thing found, assume there is more. Shopify shops often add tracking through Shopify's own system, which also does not show. So read this as "at least these". <strong>Hotjar</strong> and <strong>Microsoft Clarity</strong> record how visitors move around the page. Use your browser's developer tools (Network tab) to see what else loads. <em>Ask: which channels does each competitor invest in (search ads, social, email, reviews), and how does it measure them?</em></dd>
   <dt>llms.txt</dt>
   <dd>Whether the site publishes a plain-text guide for AI tools at <code>/llms.txt</code>. It is a 2024 proposal rather than a standard, and it is not clear which AI tools read it, so "yes" is a sign that the business is thinking about AI. Open the file and read what it says. <em>Ask: is this early adoption, or a file nobody maintains?</em></dd>
   <dt>AI training, search and agent bots blocked</dt>
@@ -120,7 +126,7 @@ https://www.notonthehighstreet.com/"></textarea>
 <p>This tool was written by an AI assistant from a one-sentence request, then tested and corrected. The first version got every Shopify site wrong: it said they had no product data, because Shopify now uses <code>ProductGroup</code> rather than <code>Product</code>. The output looked plausible and was false. Writing the tool took two minutes. Checking it was the real work. Keep that in mind every time you use AI on this module.</p>
 
 <h2>The code (Python version)</h2>
-<p>Read it. It is about 320 lines and there is nothing clever in it. The browser version above is the same logic in JavaScript.</p>
+<p>Read it. It is about 370 lines and there is nothing clever in it. The browser version above is the same logic in JavaScript.</p>
 <pre><code>&quot;&quot;&quot;
 WM956 live demo: a tiny &quot;what is this site built with, and can an AI agent read it?&quot; checker.
 
@@ -128,6 +134,8 @@ Give it a list of URLs. For each one it reports:
   - the eCommerce platform (from fingerprints in the HTML)
   - whether the page carries Product structured data (JSON-LD or microdata) with a price, and which
     details AI shopping agents use are missing from it (image, brand, GTIN/MPN, reviews, shipping, returns)
+  - which payment options the page shows (PayPal, Klarna, Apple Pay...) and which marketing tools it loads
+    (Google Analytics, Meta Pixel, Klaviyo, Trustpilot...)
   - whether the site publishes an llms.txt file for AI tools
   - which AI crawlers the site&#x27;s robots.txt blocks from that page: training, search and agent bots
 
@@ -184,6 +192,37 @@ DETAILS = [
     (&quot;returns&quot;,  [&quot;hasMerchantReturnPolicy&quot;]),
 ]
 
+# Payment options the page shows: a logo, button or widget for the method (found in its alt text, label,
+# class or image file name), or the provider&#x27;s own payment code. The name in ordinary text or a link is not enough.
+PAYMENTS = [
+    (&quot;PayPal&quot;,     r&quot;pay[ _-]?pal&quot;),
+    (&quot;Klarna&quot;,     r&quot;klarna&quot;),
+    (&quot;Clearpay&quot;,   r&quot;clearpay|afterpay&quot;),               # one company: Clearpay in the UK, Afterpay elsewhere
+    (&quot;Apple Pay&quot;,  r&quot;apple[ _-]?pay&quot;),
+    (&quot;Google Pay&quot;, r&quot;google[ _-]?pay&quot;),
+    (&quot;Shop Pay&quot;,   r&quot;shop[ _-]?pay\b|pi-shopify_pay&quot;),  # Shopify&#x27;s own fast checkout; pi-shopify_pay is its icon
+    (&quot;Amazon Pay&quot;, r&quot;amazon[ _-]?pay&quot;),
+]
+
+# Marketing tools, each recognised by the code it loads. Many shops load these later through Google Tag Manager,
+# so they are not in the page itself: &quot;Google Tag Manager&quot; on its own often means &quot;more tools than we can see&quot;.
+MARKETING = [
+    (&quot;Google Tag Manager&quot;, [r&quot;googletagmanager\.com/(gtm\.js|ns\.html)&quot;, r&quot;[&#x27;\&quot;]GTM-[A-Z0-9]{4,}[&#x27;\&quot;]&quot;]),
+    (&quot;Google Analytics&quot;,   [r&quot;googletagmanager\.com/gtag/js\?id=G-&quot;, r&quot;gtag\(\s*[&#x27;\&quot;]config[&#x27;\&quot;]\s*,\s*[&#x27;\&quot;]G-&quot;,
+                            r&quot;google-analytics\.com/(analytics|ga)\.js&quot;]),
+    (&quot;Google Ads&quot;,         [r&quot;googletagmanager\.com/gtag/js\?id=AW-&quot;, r&quot;[&#x27;\&quot;]AW-\d{6,}[&#x27;\&quot;]&quot;, r&quot;googleadservices\.com/pagead/conversion&quot;]),
+    (&quot;Meta Pixel&quot;,         [r&quot;connect\.facebook\.net/[\w-]+/fbevents\.js&quot;, r&quot;fbq\(\s*[&#x27;\&quot;]init[&#x27;\&quot;]&quot;]),
+    (&quot;TikTok Pixel&quot;,       [r&quot;analytics\.tiktok\.com/i18n/pixel/&quot;]),
+    (&quot;Pinterest Tag&quot;,      [r&quot;s\.pinimg\.com/ct/core\.js&quot;]),
+    (&quot;Klaviyo&quot;,            [r&quot;static\.klaviyo\.com/onsite/js/&quot;, r&quot;a\.klaviyo\.com/media/js/&quot;]),            # email marketing
+    (&quot;Hotjar&quot;,             [r&quot;static\.hotjar\.com/c/hotjar-&quot;]),                                           # records visits
+    (&quot;Microsoft Clarity&quot;,  [r&quot;clarity\.ms/tag/&quot;]),                                                        # records visits
+    (&quot;Trustpilot&quot;,         [r&quot;widget\.trustpilot\.com/bootstrap/&quot;, r&quot;class=[\&quot;&#x27;][^\&quot;&#x27;]*\btrustpilot-widget\b&quot;]),  # reviews
+    (&quot;Yotpo&quot;,              [r&quot;(cdn-widgetsrepository|staticw2|cdn-loyalty)\.yotpo\.com&quot;]),                 # reviews
+    (&quot;Feefo&quot;,              [r&quot;api\.feefo\.com/api/javascript/&quot;]),                                         # reviews
+    (&quot;Reviews.io&quot;,         [r&quot;widget\.reviews\.(io|co\.uk)/&quot;]),                                           # reviews
+]
+
 
 def fetch(url, timeout=15):
     req = urllib.request.Request(url, headers={&quot;User-Agent&quot;: UA, &quot;Accept-Language&quot;: &quot;en-GB,en;q=0.9&quot;})
@@ -210,6 +249,21 @@ def platform(html):
         if any(re.search(p, html, re.I) for p in patterns):
             return name
     return &quot;Unknown (custom or headless?)&quot;
+
+
+def payments(html):
+    found = []
+    for name, words in PAYMENTS:
+        in_tag = r&#x27;&lt;[a-z][\w-]*\b[^&gt;]*?\b(alt|aria-label|aria-labelledby|class|src|data-src)=[&quot;\&#x27;][^&quot;\&#x27;&lt;&gt;]*?(%s)&#x27; % words
+        widget = r&#x27;&lt;(%s)[\w-]*-placement\b&#x27; % words  # e.g. &lt;klarna-placement&gt;: Klarna&#x27;s own &quot;pay in 3&quot; message
+        if re.search(in_tag, html, re.I) or re.search(widget, html, re.I):
+            found.append(name)
+    return &quot;, &quot;.join(found) or &quot;none found&quot;
+
+
+def marketing(html):
+    html = html.replace(&quot;\\/&quot;, &quot;/&quot;)  # addresses inside page data are often written https:\/\/...
+    return &quot;, &quot;.join(name for name, patterns in MARKETING if any(re.search(p, html, re.I) for p in patterns)) or &quot;none found&quot;
 
 
 def first(x):
@@ -370,14 +424,16 @@ def check(url):
     row[&quot;price&quot;] = f&quot;{price} {cur or &#x27;&#x27;}&quot;.strip() if price else &quot;&quot;
     row[&quot;availability&quot;] = avail or &quot;&quot;
     row[&quot;missing_details&quot;] = (&quot;, &quot;.join(missing) or &quot;none&quot;) if kind else &quot;&quot;
+    row[&quot;payments_shown&quot;] = payments(html)
+    row[&quot;marketing_tools&quot;] = marketing(html)
     row[&quot;llms_txt&quot;] = llms_txt(url)
     for group, blocked in ai_bots_blocked(url).items():
         row[f&quot;ai_{group}_blocked&quot;] = blocked
     return row
 
 
-COLUMNS = [&quot;url&quot;, &quot;platform&quot;, &quot;product_schema&quot;, &quot;price&quot;, &quot;availability&quot;, &quot;missing_details&quot;, &quot;llms_txt&quot;,
-           &quot;ai_training_blocked&quot;, &quot;ai_search_blocked&quot;, &quot;ai_agents_blocked&quot;]
+COLUMNS = [&quot;url&quot;, &quot;platform&quot;, &quot;product_schema&quot;, &quot;price&quot;, &quot;availability&quot;, &quot;missing_details&quot;, &quot;payments_shown&quot;,
+           &quot;marketing_tools&quot;, &quot;llms_txt&quot;, &quot;ai_training_blocked&quot;, &quot;ai_search_blocked&quot;, &quot;ai_agents_blocked&quot;]
 
 
 def check_all(urls, at_once=8):
@@ -412,6 +468,13 @@ def summary(rows):
         line = f&quot;All six details AI shopping agents use: {complete} of {len(with_data)}.&quot;
         if missing:
             line += &quot; Missing most often: &quot; + &quot;, &quot;.join(f&quot;{d} ({c})&quot; for d, c in missing.most_common()) + &quot;.&quot;
+        lines.append(line)
+    for column, what, unit in ((&quot;payments_shown&quot;, &quot;Payment options shown&quot;, &quot;page&quot;), (&quot;marketing_tools&quot;, &quot;Marketing tools found&quot;, &quot;site&quot;)):
+        found = Counter(t for r in ok if r[column] != &quot;none found&quot; for t in r[column].split(&quot;, &quot;))
+        line = f&quot;{what}, out of {count(len(ok), unit)}: &quot; + (&quot;, &quot;.join(f&quot;{t} {c}&quot; for t, c in found.most_common()) or &quot;none&quot;) + &quot;.&quot;
+        none = sum(1 for r in ok if r[column] == &quot;none found&quot;)
+        if found and none:
+            line += f&quot; None found on {none}.&quot;
         lines.append(line)
     llms = sum(1 for r in ok if r[&quot;llms_txt&quot;] == &quot;yes&quot;)
     lines.append(f&quot;llms.txt: published by {llms} of {count(len(ok), &#x27;site&#x27;)}.&quot;)
@@ -486,6 +549,36 @@ const DETAILS = [
   ["returns", ["hasMerchantReturnPolicy"]],
 ];
 
+// Payment options the page shows: a logo, button or widget for the method (found in its alt text, label,
+// class or image file name), or the provider's own payment code. The name in ordinary text or a link is not enough.
+const PAYMENTS = [
+  ["PayPal", "pay[ _-]?pal"],
+  ["Klarna", "klarna"],
+  ["Clearpay", "clearpay|afterpay"],             // one company: Clearpay in the UK, Afterpay elsewhere
+  ["Apple Pay", "apple[ _-]?pay"],
+  ["Google Pay", "google[ _-]?pay"],
+  ["Shop Pay", "shop[ _-]?pay\\b|pi-shopify_pay"],  // Shopify's own fast checkout; pi-shopify_pay is its icon
+  ["Amazon Pay", "amazon[ _-]?pay"],
+];
+
+// Marketing tools, each recognised by the code it loads. Many shops load these later through Google Tag Manager,
+// so they are not in the page itself: "Google Tag Manager" on its own often means "more tools than we can see".
+const MARKETING = [
+  ["Google Tag Manager", [/googletagmanager\.com\/(gtm\.js|ns\.html)/i, /['"]GTM-[A-Z0-9]{4,}['"]/i]],
+  ["Google Analytics", [/googletagmanager\.com\/gtag\/js\?id=G-/i, /gtag\(\s*['"]config['"]\s*,\s*['"]G-/i, /google-analytics\.com\/(analytics|ga)\.js/i]],
+  ["Google Ads", [/googletagmanager\.com\/gtag\/js\?id=AW-/i, /['"]AW-\d{6,}['"]/i, /googleadservices\.com\/pagead\/conversion/i]],
+  ["Meta Pixel", [/connect\.facebook\.net\/[\w-]+\/fbevents\.js/i, /fbq\(\s*['"]init['"]/i]],
+  ["TikTok Pixel", [/analytics\.tiktok\.com\/i18n\/pixel\//i]],
+  ["Pinterest Tag", [/s\.pinimg\.com\/ct\/core\.js/i]],
+  ["Klaviyo", [/static\.klaviyo\.com\/onsite\/js\//i, /a\.klaviyo\.com\/media\/js\//i]],          // email marketing
+  ["Hotjar", [/static\.hotjar\.com\/c\/hotjar-/i]],                                               // records visits
+  ["Microsoft Clarity", [/clarity\.ms\/tag\//i]],                                                  // records visits
+  ["Trustpilot", [/widget\.trustpilot\.com\/bootstrap\//i, /class=["'][^"']*\btrustpilot-widget\b/i]],  // reviews
+  ["Yotpo", [/(cdn-widgetsrepository|staticw2|cdn-loyalty)\.yotpo\.com/i]],                        // reviews
+  ["Feefo", [/api\.feefo\.com\/api\/javascript\//i]],                                              // reviews
+  ["Reviews.io", [/widget\.reviews\.(io|co\.uk)\//i]],                                              // reviews
+];
+
 async function viaProxy(url) {
   let r;
   try { r = await fetch(PROXY + "?url=" + encodeURIComponent(url)); }
@@ -500,6 +593,18 @@ async function viaProxy(url) {
 function platform(html) {
   for (const [name, pats] of FINGERPRINTS) if (pats.some(p => p.test(html))) return name;
   return "Unknown (custom or headless?)";
+}
+
+function payments(html) {
+  const found = PAYMENTS.filter(([, words]) =>
+    new RegExp("<[a-z][\\w-]*\\b[^>]*?\\b(alt|aria-label|aria-labelledby|class|src|data-src)=[\"'][^\"'<>]*?(" + words + ")", "i").test(html)
+    || new RegExp("<(" + words + ")[\\w-]*-placement\\b", "i").test(html));  // e.g. <klarna-placement>: Klarna's own "pay in 3" message
+  return found.map(([name]) => name).join(", ") || "none found";
+}
+
+function marketing(html) {
+  html = html.replaceAll("\\/", "/");  // addresses inside page data are often written https:\/\/...
+  return MARKETING.filter(([, pats]) => pats.some(p => p.test(html))).map(([name]) => name).join(", ") || "none found";
 }
 
 // JSON-LD values can be a single object or a list of them: take the first object, or {}.
@@ -617,13 +722,14 @@ async function llmsTxt(origin) {
 }
 
 async function check(url) {
-  const row = { url, platform: "", schema: "", price: "", avail: "", missing: "", llms: "", training: "", search: "", agents: "" };
+  const row = { url, platform: "", schema: "", price: "", avail: "", missing: "", payments: "", marketing: "", llms: "", training: "", search: "", agents: "" };
   try {
     const html = await viaProxy(url);
     row.platform = platform(html);
     const s = productSchema(html);
     row.schema = s.kind ? "yes (" + s.kind + ")" : "no"; row.price = s.price ? (s.price + " " + s.currency).trim() : ""; row.avail = s.avail;
     row.missing = s.kind ? s.missing.join(", ") || "none" : "";
+    row.payments = payments(html); row.marketing = marketing(html);
     const u = new URL(url);
     row.llms = await llmsTxt(u.origin);
     try { Object.assign(row, botsBlocked(await viaProxy(u.origin + "/robots.txt"), u.pathname + u.search)); }
@@ -660,6 +766,12 @@ function summary(rows) {
     if (missing.length) line += " Missing most often: " + missing.map(([d, c]) => d + " (" + c + ")").join(", ") + ".";
     lines.push(line);
   }
+  for (const [key, what, unit] of [["payments", "Payment options shown", "page"], ["marketing", "Marketing tools found", "site"]]) {
+    const found = mostCommon(ok.filter(r => r[key] !== "none found").flatMap(r => r[key].split(", ")));
+    const none = ok.filter(r => r[key] === "none found").length;
+    lines.push(what + ", out of " + count(ok.length, unit) + ": " + (found.map(([t, c]) => t + " " + c).join(", ") || "none") + "."
+      + (found.length && none ? " None found on " + none + "." : ""));
+  }
   lines.push("llms.txt: published by " + ok.filter(r => r.llms === "yes").length + " of " + count(ok.length, "site") + ".");
   const checked = ok.filter(r => !r.training.startsWith("could not"));
   if (checked.length) {
@@ -679,7 +791,7 @@ function render() {
   for (const r of rows.filter(Boolean)) {  // rows still being checked are empty for now
     const tr = document.createElement("tr");
     const th = document.createElement("th"); th.scope = "row"; th.textContent = r.url; tr.appendChild(th);
-    for (const c of [r.platform, r.schema, r.price, r.avail, r.missing, r.llms, r.training, r.search, r.agents]) {
+    for (const c of [r.platform, r.schema, r.price, r.avail, r.missing, r.payments, r.marketing, r.llms, r.training, r.search, r.agents]) {
       const td = document.createElement("td"); td.textContent = c; tr.appendChild(td);
     }
     const td = document.createElement("td");
@@ -725,9 +837,9 @@ $("#copy-summary").onclick = async () => {
   catch { $("#copy-status").textContent = "Could not copy: select the text and copy it instead."; }
 };
 $("#csv").onclick = () => {
-  const head = ["url", "platform", "product_schema", "price", "availability", "missing_details", "llms_txt", "ai_training_blocked", "ai_search_blocked", "ai_agents_blocked"];
+  const head = ["url", "platform", "product_schema", "price", "availability", "missing_details", "payments_shown", "marketing_tools", "llms_txt", "ai_training_blocked", "ai_search_blocked", "ai_agents_blocked"];
   const esc = v => '"' + String(v).replace(/"/g, '""') + '"';
-  const csv = [head.join(",")].concat(rows.map(r => [r.url, r.platform, r.schema, r.price, r.avail, r.missing, r.llms, r.training, r.search, r.agents].map(esc).join(","))).join("\n");
+  const csv = [head.join(",")].concat(rows.map(r => [r.url, r.platform, r.schema, r.price, r.avail, r.missing, r.payments, r.marketing, r.llms, r.training, r.search, r.agents].map(esc).join(","))).join("\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "site_check.csv"; a.click();
 };
 if (!PROXY) { $("#noproxy").hidden = false; $("#run").disabled = true; }

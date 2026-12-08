@@ -5,6 +5,8 @@ Give it a list of URLs. For each one it reports:
   - the eCommerce platform (from fingerprints in the HTML)
   - whether the page carries Product structured data (JSON-LD or microdata) with a price, and which
     details AI shopping agents use are missing from it (image, brand, GTIN/MPN, reviews, shipping, returns)
+  - which payment options the page shows (PayPal, Klarna, Apple Pay...) and which marketing tools it loads
+    (Google Analytics, Meta Pixel, Klaviyo, Trustpilot...)
   - whether the site publishes an llms.txt file for AI tools
   - which AI crawlers the site's robots.txt blocks from that page: training, search and agent bots
 
@@ -61,6 +63,37 @@ DETAILS = [
     ("returns",  ["hasMerchantReturnPolicy"]),
 ]
 
+# Payment options the page shows: a logo, button or widget for the method (found in its alt text, label,
+# class or image file name), or the provider's own payment code. The name in ordinary text or a link is not enough.
+PAYMENTS = [
+    ("PayPal",     r"pay[ _-]?pal"),
+    ("Klarna",     r"klarna"),
+    ("Clearpay",   r"clearpay|afterpay"),               # one company: Clearpay in the UK, Afterpay elsewhere
+    ("Apple Pay",  r"apple[ _-]?pay"),
+    ("Google Pay", r"google[ _-]?pay"),
+    ("Shop Pay",   r"shop[ _-]?pay\b|pi-shopify_pay"),  # Shopify's own fast checkout; pi-shopify_pay is its icon
+    ("Amazon Pay", r"amazon[ _-]?pay"),
+]
+
+# Marketing tools, each recognised by the code it loads. Many shops load these later through Google Tag Manager,
+# so they are not in the page itself: "Google Tag Manager" on its own often means "more tools than we can see".
+MARKETING = [
+    ("Google Tag Manager", [r"googletagmanager\.com/(gtm\.js|ns\.html)", r"['\"]GTM-[A-Z0-9]{4,}['\"]"]),
+    ("Google Analytics",   [r"googletagmanager\.com/gtag/js\?id=G-", r"gtag\(\s*['\"]config['\"]\s*,\s*['\"]G-",
+                            r"google-analytics\.com/(analytics|ga)\.js"]),
+    ("Google Ads",         [r"googletagmanager\.com/gtag/js\?id=AW-", r"['\"]AW-\d{6,}['\"]", r"googleadservices\.com/pagead/conversion"]),
+    ("Meta Pixel",         [r"connect\.facebook\.net/[\w-]+/fbevents\.js", r"fbq\(\s*['\"]init['\"]"]),
+    ("TikTok Pixel",       [r"analytics\.tiktok\.com/i18n/pixel/"]),
+    ("Pinterest Tag",      [r"s\.pinimg\.com/ct/core\.js"]),
+    ("Klaviyo",            [r"static\.klaviyo\.com/onsite/js/", r"a\.klaviyo\.com/media/js/"]),            # email marketing
+    ("Hotjar",             [r"static\.hotjar\.com/c/hotjar-"]),                                           # records visits
+    ("Microsoft Clarity",  [r"clarity\.ms/tag/"]),                                                        # records visits
+    ("Trustpilot",         [r"widget\.trustpilot\.com/bootstrap/", r"class=[\"'][^\"']*\btrustpilot-widget\b"]),  # reviews
+    ("Yotpo",              [r"(cdn-widgetsrepository|staticw2|cdn-loyalty)\.yotpo\.com"]),                 # reviews
+    ("Feefo",              [r"api\.feefo\.com/api/javascript/"]),                                         # reviews
+    ("Reviews.io",         [r"widget\.reviews\.(io|co\.uk)/"]),                                           # reviews
+]
+
 
 def fetch(url, timeout=15):
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "en-GB,en;q=0.9"})
@@ -87,6 +120,21 @@ def platform(html):
         if any(re.search(p, html, re.I) for p in patterns):
             return name
     return "Unknown (custom or headless?)"
+
+
+def payments(html):
+    found = []
+    for name, words in PAYMENTS:
+        in_tag = r'<[a-z][\w-]*\b[^>]*?\b(alt|aria-label|aria-labelledby|class|src|data-src)=["\'][^"\'<>]*?(%s)' % words
+        widget = r'<(%s)[\w-]*-placement\b' % words  # e.g. <klarna-placement>: Klarna's own "pay in 3" message
+        if re.search(in_tag, html, re.I) or re.search(widget, html, re.I):
+            found.append(name)
+    return ", ".join(found) or "none found"
+
+
+def marketing(html):
+    html = html.replace("\\/", "/")  # addresses inside page data are often written https:\/\/...
+    return ", ".join(name for name, patterns in MARKETING if any(re.search(p, html, re.I) for p in patterns)) or "none found"
 
 
 def first(x):
@@ -247,14 +295,16 @@ def check(url):
     row["price"] = f"{price} {cur or ''}".strip() if price else ""
     row["availability"] = avail or ""
     row["missing_details"] = (", ".join(missing) or "none") if kind else ""
+    row["payments_shown"] = payments(html)
+    row["marketing_tools"] = marketing(html)
     row["llms_txt"] = llms_txt(url)
     for group, blocked in ai_bots_blocked(url).items():
         row[f"ai_{group}_blocked"] = blocked
     return row
 
 
-COLUMNS = ["url", "platform", "product_schema", "price", "availability", "missing_details", "llms_txt",
-           "ai_training_blocked", "ai_search_blocked", "ai_agents_blocked"]
+COLUMNS = ["url", "platform", "product_schema", "price", "availability", "missing_details", "payments_shown",
+           "marketing_tools", "llms_txt", "ai_training_blocked", "ai_search_blocked", "ai_agents_blocked"]
 
 
 def check_all(urls, at_once=8):
@@ -289,6 +339,13 @@ def summary(rows):
         line = f"All six details AI shopping agents use: {complete} of {len(with_data)}."
         if missing:
             line += " Missing most often: " + ", ".join(f"{d} ({c})" for d, c in missing.most_common()) + "."
+        lines.append(line)
+    for column, what, unit in (("payments_shown", "Payment options shown", "page"), ("marketing_tools", "Marketing tools found", "site")):
+        found = Counter(t for r in ok if r[column] != "none found" for t in r[column].split(", "))
+        line = f"{what}, out of {count(len(ok), unit)}: " + (", ".join(f"{t} {c}" for t, c in found.most_common()) or "none") + "."
+        none = sum(1 for r in ok if r[column] == "none found")
+        if found and none:
+            line += f" None found on {none}."
         lines.append(line)
     llms = sum(1 for r in ok if r["llms_txt"] == "yes")
     lines.append(f"llms.txt: published by {llms} of {count(len(ok), 'site')}.")
