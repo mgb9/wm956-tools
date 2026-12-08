@@ -7,7 +7,7 @@ Give it product-page URLs and it reports the eCommerce platform, whether the pag
 - **Student page:** https://mgb9.github.io/wm956-tools/
 - **Run in Colab:** https://colab.research.google.com/github/mgb9/wm956-tools/blob/main/site_checker.ipynb
 - **Script:** `site_checker.py` (Python 3, standard library only)
-- **Browser version:** built into `index.html`. Needs the small proxy in `worker.js` (see below).
+- **Browser version:** `checker.js`, loaded by `index.html`. Needs the small proxy in `worker.js` (see below).
 
 ## Switching on the browser version (one-off, about five minutes, free)
 
@@ -25,7 +25,7 @@ If you ever want to turn the browser version off, set `PROXY` back to `""`. The 
 
 ## Checking a change (the tests)
 
-The checker exists twice: `site_checker.py`, and the same logic in JavaScript for the browser version. The tests make sure both still give the right answers, and the same answers as each other. They do not use the internet: each test is a small made-up site in `tests/cases.json`.
+The checker exists twice: `site_checker.py`, and the same logic in JavaScript for the browser version (`checker.js`). The tests make sure both still give the right answers, and the same answers as each other. They do not use the internet: each test is a small made-up site in `tests/cases.json`.
 
 ```
 python3 tests/run.py
@@ -36,7 +36,7 @@ It prints how many checks passed, and what went wrong for any that failed. The b
 ## Publishing (one-off, about five minutes)
 
 1. On github.com, create a new **public** repository called `wm956-tools`.
-2. Upload these five files to it: `index.html`, `site_checker.py`, `site_checker.ipynb`, `worker.js`, `README.md`.
+2. Upload these six files to it: `index.html`, `checker.js`, `site_checker.py`, `site_checker.ipynb`, `worker.js`, `README.md`. The `tests` folder is optional: the site works without it.
 3. Settings > Pages > Source: **Deploy from a branch**, branch **main**, folder **/ (root)** > Save.
 4. After a minute or two the page is live at https://mgb9.github.io/wm956-tools/ and the Colab link works.
 
