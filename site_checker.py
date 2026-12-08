@@ -94,11 +94,27 @@ MARKETING = [
     ("Reviews.io",         [r"widget\.reviews\.(io|co\.uk)/"]),                                           # reviews
 ]
 
+# The columns of the results, in the order they appear in the table and the CSV file.
+COLUMNS = ["url", "platform", "product_schema", "price", "availability", "missing_details", "payments_shown",
+           "marketing_tools", "llms_txt", "ai_training_blocked", "ai_search_blocked", "ai_agents_blocked"]
+
+# Words the results use for "nothing here" and "this failed". check() writes them and summary() looks for them.
+NONE = "none"                        # e.g. no details missing, no bots blocked
+NONE_FOUND = "none found"            # no payment options or marketing tools seen on the page
+NO_ROBOTS = "no robots.txt"
+COULD_NOT_FETCH = "could not fetch"  # followed by the reason, e.g. "could not fetch (HTTP 403)"
+
 
 def fetch(url, timeout=15):
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "en-GB,en;q=0.9"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return r.read().decode("utf-8", errors="ignore")
+
+
+def site_file(url, name):
+    """Fetch a file from the top of the site the page is on, e.g. https://shop.example/robots.txt"""
+    parts = urllib.parse.urlsplit(url)
+    return fetch(f"{parts.scheme}://{parts.netloc}/{name}")
 
 
 def why(e):
@@ -129,12 +145,12 @@ def payments(html):
         widget = r'<(%s)[\w-]*-placement\b' % words  # e.g. <klarna-placement>: Klarna's own "pay in 3" message
         if re.search(in_tag, html, re.I) or re.search(widget, html, re.I):
             found.append(name)
-    return ", ".join(found) or "none found"
+    return ", ".join(found) or NONE_FOUND
 
 
 def marketing(html):
     html = html.replace("\\/", "/")  # addresses inside page data are often written https:\/\/...
-    return ", ".join(name for name, patterns in MARKETING if any(re.search(p, html, re.I) for p in patterns)) or "none found"
+    return ", ".join(name for name, patterns in MARKETING if any(re.search(p, html, re.I) for p in patterns)) or NONE_FOUND
 
 
 def first(x):
@@ -145,7 +161,7 @@ def first(x):
 
 
 def jsonld_product(html):
-    """Return (price, currency, availability, missing details) from a JSON-LD Product, or None if there isn't one."""
+    """The price, currency, availability and missing details of a JSON-LD Product, or None if there isn't one."""
     for block in re.findall(r'<script[^>]+application/ld\+json[^>]*>(.*?)</script>', html, re.S | re.I):
         try:
             data = json.loads(block.strip())
@@ -169,16 +185,16 @@ def jsonld_product(html):
                 # some shops put the price in a priceSpecification instead of on the offer itself
                 spec = first(offers.get("priceSpecification") or {})
                 has = lambda keys: any(part.get(k) for part in (item, variant, offers) for k in keys)
-                return (offers.get("price") or offers.get("lowPrice") or spec.get("price"),
-                        offers.get("priceCurrency") or spec.get("priceCurrency"),
-                        str(offers.get("availability", "")).split("/")[-1],
-                        [label for label, keys in DETAILS if not has(keys)])
+                return {"price": offers.get("price") or offers.get("lowPrice") or spec.get("price") or "",
+                        "currency": offers.get("priceCurrency") or spec.get("priceCurrency") or "",
+                        "availability": str(offers.get("availability", "")).split("/")[-1],
+                        "missing": [label for label, keys in DETAILS if not has(keys)]}
     return None
 
 
 def microdata_product(html):
     """The older way to mark up a product: itemtype/itemprop attributes on the page's own HTML tags.
-    Return (price, currency, availability, missing details), or None if there is no Product."""
+    Returns the same four things as jsonld_product, or None if there is no Product."""
     m = re.search(r'itemtype=["\']https?://schema\.org/Product(Group)?["\']', html, re.I)
     if not m:
         return None
@@ -197,16 +213,18 @@ def microdata_product(html):
 
     missing = [label for label, keys in DETAILS
                if not re.search(r'\bitemprop=["\'](%s)["\']' % "|".join(keys), rest, re.I)]
-    return (prop("price") or prop("lowPrice"), prop("priceCurrency"), prop("availability").split("/")[-1], missing)
+    return {"price": prop("price") or prop("lowPrice"), "currency": prop("priceCurrency"),
+            "availability": prop("availability").split("/")[-1], "missing": missing}
 
 
 def product_schema(html):
-    """Return (kind, price, currency, availability, missing details). kind is "JSON-LD", "microdata" or None."""
+    """Look for a Product in JSON-LD first, then in microdata. Returns what the finder found plus "kind"
+    (which of the two it was), or None if the page has no Product data."""
     for kind, finder in (("JSON-LD", jsonld_product), ("microdata", microdata_product)):
         found = finder(html)
         if found:
-            return (kind, *found)
-    return (None, None, None, None, None)
+            return {"kind": kind, **found}
+    return None
 
 
 def parse_robots(text):
@@ -257,21 +275,20 @@ def ai_bots_blocked(url):
     parts = urllib.parse.urlsplit(url)
     path = (parts.path or "/") + ("?" + parts.query if parts.query else "")
     try:
-        robots = fetch(f"{parts.scheme}://{parts.netloc}/robots.txt")
+        robots = site_file(url, "robots.txt")
     except Exception as e:
         missing = isinstance(e, urllib.error.HTTPError) and e.code in (404, 410)
-        note = "no robots.txt" if missing else f"could not fetch robots.txt ({why(e)})"
+        note = NO_ROBOTS if missing else f"{COULD_NOT_FETCH} robots.txt ({why(e)})"
         return {kind: note for kind in AI_BOTS}
     groups = parse_robots(robots)
-    return {kind: ", ".join(b for b in bots if not bot_allowed(groups, b, path)) or "none"
+    return {kind: ", ".join(b for b in bots if not bot_allowed(groups, b, path)) or NONE
             for kind, bots in AI_BOTS.items()}
 
 
 def llms_txt(url):
     """Does the site publish an llms.txt file: a plain-text guide to the site written for AI tools?"""
-    parts = urllib.parse.urlsplit(url)
     try:
-        text = fetch(f"{parts.scheme}://{parts.netloc}/llms.txt")
+        text = site_file(url, "llms.txt")
     except urllib.error.HTTPError as e:
         return "no" if e.code in (404, 410) else f"could not check ({why(e)})"
     except Exception as e:
@@ -281,30 +298,31 @@ def llms_txt(url):
 
 
 def check(url):
-    row = {"url": url}
+    row = dict.fromkeys(COLUMNS, "")  # every column starts empty
+    row["url"] = url
     try:
         html = fetch(url)
     except Exception as e:
-        row.update(platform=f"could not fetch ({why(e)})")
+        row["platform"] = f"{COULD_NOT_FETCH} ({why(e)})"
         return row
     row["platform"] = platform(html)
-    kind, price, cur, avail, missing = product_schema(html)
-    row["product_schema"] = f"yes ({kind})" if kind else "no"
-    if isinstance(price, float) and price.is_integer():
-        price = int(price)  # show 12.0 as 12, as the browser version does
-    row["price"] = f"{price} {cur or ''}".strip() if price else ""
-    row["availability"] = avail or ""
-    row["missing_details"] = (", ".join(missing) or "none") if kind else ""
+    product = product_schema(html)
+    if product:
+        price = product["price"]
+        if isinstance(price, float) and price.is_integer():
+            price = int(price)  # show 12.0 as 12, as the browser version does
+        row["product_schema"] = f"yes ({product['kind']})"
+        row["price"] = f"{price} {product['currency']}".strip() if price else ""
+        row["availability"] = product["availability"]
+        row["missing_details"] = ", ".join(product["missing"]) or NONE
+    else:
+        row["product_schema"] = "no"
     row["payments_shown"] = payments(html)
     row["marketing_tools"] = marketing(html)
     row["llms_txt"] = llms_txt(url)
-    for group, blocked in ai_bots_blocked(url).items():
-        row[f"ai_{group}_blocked"] = blocked
+    for kind, blocked in ai_bots_blocked(url).items():
+        row[f"ai_{kind}_blocked"] = blocked
     return row
-
-
-COLUMNS = ["url", "platform", "product_schema", "price", "availability", "missing_details", "payments_shown",
-           "marketing_tools", "llms_txt", "ai_training_blocked", "ai_search_blocked", "ai_agents_blocked"]
 
 
 def check_all(urls, at_once=8):
@@ -319,9 +337,9 @@ def summary(rows):
         return f"{n} {word}{'' if n == 1 else 's'}"
     today = datetime.date.today()
     lines = [f"Checked {count(len(rows), 'site')} on {today.day} {today:%B %Y}."]
-    ok = [r for r in rows if not r["platform"].startswith("could not fetch")]
+    ok = [r for r in rows if not r["platform"].startswith(COULD_NOT_FETCH)]
     # e.g. "www.argos.co.uk (HTTP 403)": the site's name and the reason in brackets from "could not fetch (...)"
-    failed = [r["url"].split("/")[2] + r["platform"][len("could not fetch"):] for r in rows if r not in ok]
+    failed = [r["url"].split("/")[2] + r["platform"][len(COULD_NOT_FETCH):] for r in rows if r not in ok]
     if failed:
         line = f"{len(failed)} could not be fetched: " + ", ".join(failed) + "."
         if any("HTTP 403" in f for f in failed):
@@ -334,24 +352,24 @@ def summary(rows):
     with_data = [r for r in ok if r["product_schema"] != "no"]
     lines.append(f"Product data: found on {len(with_data)} of {count(len(ok), 'page')}.")
     if with_data:
-        complete = sum(1 for r in with_data if r["missing_details"] == "none")
-        missing = Counter(d for r in with_data for d in r["missing_details"].split(", ") if d != "none")
+        complete = sum(1 for r in with_data if r["missing_details"] == NONE)
+        missing = Counter(d for r in with_data for d in r["missing_details"].split(", ") if d != NONE)
         line = f"All six details AI shopping agents use: {complete} of {len(with_data)}."
         if missing:
             line += " Missing most often: " + ", ".join(f"{d} ({c})" for d, c in missing.most_common()) + "."
         lines.append(line)
     for column, what, unit in (("payments_shown", "Payment options shown", "page"), ("marketing_tools", "Marketing tools found", "site")):
-        found = Counter(t for r in ok if r[column] != "none found" for t in r[column].split(", "))
+        found = Counter(t for r in ok if r[column] != NONE_FOUND for t in r[column].split(", "))
         line = f"{what}, out of {count(len(ok), unit)}: " + (", ".join(f"{t} {c}" for t, c in found.most_common()) or "none") + "."
-        none = sum(1 for r in ok if r[column] == "none found")
+        none = sum(1 for r in ok if r[column] == NONE_FOUND)
         if found and none:
             line += f" None found on {none}."
         lines.append(line)
     llms = sum(1 for r in ok if r["llms_txt"] == "yes")
     lines.append(f"llms.txt: published by {llms} of {count(len(ok), 'site')}.")
-    checked = [r for r in ok if not r["ai_training_blocked"].startswith("could not")]
+    checked = [r for r in ok if not r["ai_training_blocked"].startswith(COULD_NOT_FETCH)]
     if checked:
-        blocking = {g: sum(1 for r in checked if r[f"ai_{g}_blocked"] not in ("none", "no robots.txt")) for g in AI_BOTS}
+        blocking = {g: sum(1 for r in checked if r[f"ai_{g}_blocked"] not in (NONE, NO_ROBOTS)) for g in AI_BOTS}
         lines.append(f"AI bots, out of {count(len(checked), 'site')} checked: training bots blocked by {blocking['training']}, "
                      f"search bots by {blocking['search']}, agent bots by {blocking['agents']}.")
     if len(checked) < len(ok):

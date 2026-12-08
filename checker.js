@@ -89,6 +89,19 @@ const COLUMNS = [
   ["ai_agents_blocked", "AI agent bots blocked"],
 ];
 
+// Words the results use for "nothing here" and "this failed". check() writes them and summary() looks for them.
+const NONE = "none";                        // e.g. no details missing, no bots blocked
+const NONE_FOUND = "none found";            // no payment options or marketing tools seen on the page
+const NO_ROBOTS = "no robots.txt";
+const COULD_NOT_FETCH = "could not fetch";  // followed by the reason, e.g. "could not fetch (HTTP 403)"
+
+// Fetch a file from the top of the site the page is on, e.g. https://shop.example/robots.txt
+// get(address) fetches a page and returns its text. If the site answers with an HTTP error, it must throw
+// an Error whose message is e.g. "HTTP 404" and whose .status is the number. index.html passes its proxy here.
+function siteFile(url, name, get) {
+  return get(new URL(url).origin + "/" + name);
+}
+
 function platform(html) {
   for (const [name, pats] of FINGERPRINTS) if (pats.some(p => p.test(html))) return name;
   return "Unknown (custom or headless?)";
@@ -98,12 +111,12 @@ function payments(html) {
   const found = PAYMENTS.filter(([, words]) =>
     new RegExp("<[a-z][\\w-]*\\b[^>]*?\\b(alt|aria-label|aria-labelledby|class|src|data-src)=[\"'][^\"'<>]*?(" + words + ")", "i").test(html)
     || new RegExp("<(" + words + ")[\\w-]*-placement\\b", "i").test(html));  // e.g. <klarna-placement>: Klarna's own "pay in 3" message
-  return found.map(([name]) => name).join(", ") || "none found";
+  return found.map(([name]) => name).join(", ") || NONE_FOUND;
 }
 
 function marketing(html) {
   html = html.replaceAll("\\/", "/");  // addresses inside page data are often written https:\/\/...
-  return MARKETING.filter(([, pats]) => pats.some(p => p.test(html))).map(([name]) => name).join(", ") || "none found";
+  return MARKETING.filter(([, pats]) => pats.some(p => p.test(html))).map(([name]) => name).join(", ") || NONE_FOUND;
 }
 
 // JSON-LD values can be a single object or a list of them: take the first object, or {}.
@@ -112,6 +125,7 @@ function first(x) {
   return x && typeof x === "object" ? x : {};
 }
 
+// The price, currency, availability and missing details of a JSON-LD Product, or null if there isn't one.
 function jsonldProduct(html) {
   const re = /<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi;
   let m;
@@ -131,7 +145,8 @@ function jsonldProduct(html) {
         const present = v => v && typeof v === "object" ? Object.keys(v).length > 0 : Boolean(v);  // an empty list or {} counts as missing
         const has = keys => [it, variant, offers].some(part => keys.some(k => present(part[k])));
         return { price: offers.price || offers.lowPrice || spec.price || "", currency: offers.priceCurrency || spec.priceCurrency || "",
-                 avail: String(offers.availability || "").split("/").pop(), missing: DETAILS.filter(([, keys]) => !has(keys)).map(([label]) => label) };
+                 availability: String(offers.availability || "").split("/").pop(),
+                 missing: DETAILS.filter(([, keys]) => !has(keys)).map(([label]) => label) };
       }
     }
   }
@@ -139,6 +154,7 @@ function jsonldProduct(html) {
 }
 
 // The older way to mark up a product: itemtype/itemprop attributes on the page's own HTML tags.
+// Returns the same four things as jsonldProduct, or null if there is no Product.
 function microdataProduct(html) {
   const m = /itemtype=["']https?:\/\/schema\.org\/Product(Group)?["']/i.exec(html);
   if (!m) return null;
@@ -153,15 +169,17 @@ function microdataProduct(html) {
     return /^\s*([^<]*)/.exec(rest.slice(tag.index + tag[0].length))[1].trim();
   };
   const missing = DETAILS.filter(([, keys]) => !new RegExp("\\bitemprop=[\"'](" + keys.join("|") + ")[\"']", "i").test(rest)).map(([label]) => label);
-  return { price: prop("price") || prop("lowPrice"), currency: prop("priceCurrency"), avail: prop("availability").split("/").pop(), missing };
+  return { price: prop("price") || prop("lowPrice"), currency: prop("priceCurrency"), availability: prop("availability").split("/").pop(), missing };
 }
 
+// Look for a Product in JSON-LD first, then in microdata. Returns what the finder found plus "kind"
+// (which of the two it was), or null if the page has no Product data.
 function productSchema(html) {
   for (const [kind, finder] of [["JSON-LD", jsonldProduct], ["microdata", microdataProduct]]) {
     const found = finder(html);
     if (found) return { kind, ...found };
   }
-  return { kind: null, price: "", currency: "", avail: "", missing: [] };
+  return null;
 }
 
 // robots.txt is a list of groups: one or more User-agent lines, then the Allow/Disallow rules under them.
@@ -203,50 +221,51 @@ function botAllowed(groups, bot, path) {
 }
 
 // For each kind of AI bot, which ones does robots.txt stop from reading this page?
-function botsBlocked(robots, path) {
-  const groups = parseRobots(robots); const out = {};
-  for (const [kind, bots] of Object.entries(AI_BOTS)) out[kind] = bots.filter(b => !botAllowed(groups, b, path)).join(", ") || "none";
-  return out;
+async function aiBotsBlocked(url, get) {
+  const u = new URL(url), path = u.pathname + u.search;
+  let robots;
+  try { robots = await siteFile(url, "robots.txt", get); }
+  catch (e) {
+    const note = [404, 410].includes(e.status) ? NO_ROBOTS : COULD_NOT_FETCH + " robots.txt (" + e.message + ")";
+    return Object.fromEntries(Object.keys(AI_BOTS).map(kind => [kind, note]));
+  }
+  const groups = parseRobots(robots);
+  return Object.fromEntries(Object.entries(AI_BOTS).map(([kind, bots]) =>
+    [kind, bots.filter(b => !botAllowed(groups, b, path)).join(", ") || NONE]));
 }
 
 // Does the site publish an llms.txt file: a plain-text guide to the site written for AI tools?
-async function llmsTxt(origin, get) {
-  try {
-    const text = await get(origin + "/llms.txt");
-    // many sites answer every missing address with an ordinary web page instead of an error
-    return !text.trim() || text.trimStart().startsWith("<") ? "no" : "yes";
-  } catch (e) {
-    return [404, 410].includes(e.status) ? "no" : "could not check (" + e.message + ")";
-  }
+async function llmsTxt(url, get) {
+  let text;
+  try { text = await siteFile(url, "llms.txt", get); }
+  catch (e) { return [404, 410].includes(e.status) ? "no" : "could not check (" + e.message + ")"; }
+  // many sites answer every missing address with an ordinary web page instead of an error
+  return !text.trim() || text.trimStart().startsWith("<") ? "no" : "yes";
 }
 
-// get(address) fetches a page and returns its text. If the site answers with an HTTP error, it must throw
-// an Error whose message is e.g. "HTTP 404" and whose .status is the number. The page passes its proxy here.
 async function check(url, get) {
   const row = Object.fromEntries(COLUMNS.map(([column]) => [column, ""]));  // every column starts empty
   row.url = url;
-  try {
-    const html = await get(url);
-    row.platform = platform(html);
-    const s = productSchema(html);
-    row.product_schema = s.kind ? "yes (" + s.kind + ")" : "no";
-    row.price = s.price ? (s.price + " " + s.currency).trim() : "";
-    row.availability = s.avail;
-    row.missing_details = s.kind ? s.missing.join(", ") || "none" : "";
-    row.payments_shown = payments(html);
-    row.marketing_tools = marketing(html);
-    const u = new URL(url);
-    row.llms_txt = await llmsTxt(u.origin, get);
-    let blocked;
-    try { blocked = botsBlocked(await get(u.origin + "/robots.txt"), u.pathname + u.search); }
-    catch (e) {
-      const note = [404, 410].includes(e.status) ? "no robots.txt" : "could not fetch robots.txt (" + e.message + ")";
-      blocked = Object.fromEntries(Object.keys(AI_BOTS).map(kind => [kind, note]));
-    }
-    for (const [kind, bots] of Object.entries(blocked)) row["ai_" + kind + "_blocked"] = bots;
-  } catch (e) {
-    row.platform = "could not fetch (" + e.message + ")";
+  let html;
+  try { html = await get(url); }
+  catch (e) {
+    row.platform = COULD_NOT_FETCH + " (" + e.message + ")";
+    return row;
   }
+  row.platform = platform(html);
+  const product = productSchema(html);
+  if (product) {
+    row.product_schema = "yes (" + product.kind + ")";
+    row.price = product.price ? (product.price + " " + product.currency).trim() : "";
+    row.availability = product.availability;
+    row.missing_details = product.missing.join(", ") || NONE;
+  } else {
+    row.product_schema = "no";
+  }
+  row.payments_shown = payments(html);
+  row.marketing_tools = marketing(html);
+  row.llms_txt = await llmsTxt(url, get);
+  for (const [kind, blocked] of Object.entries(await aiBotsBlocked(url, get))) row["ai_" + kind + "_blocked"] = blocked;
   return row;
 }
 
@@ -255,9 +274,9 @@ function summary(rows) {
   const count = (n, word) => n + " " + word + (n === 1 ? "" : "s");  // "1 site", "2 sites"
   const today = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   const lines = ["Checked " + count(rows.length, "site") + " on " + today + "."];
-  const ok = rows.filter(r => !r.platform.startsWith("could not fetch"));
+  const ok = rows.filter(r => !r.platform.startsWith(COULD_NOT_FETCH));
   // e.g. "www.argos.co.uk (HTTP 403)": the site's name and the reason in brackets from "could not fetch (...)"
-  const failed = rows.filter(r => !ok.includes(r)).map(r => r.url.split("/")[2] + r.platform.slice("could not fetch".length));
+  const failed = rows.filter(r => !ok.includes(r)).map(r => r.url.split("/")[2] + r.platform.slice(COULD_NOT_FETCH.length));
   if (failed.length) lines.push(failed.length + " could not be fetched: " + failed.join(", ") + "."
     + (failed.some(f => f.includes("HTTP 403")) ? " HTTP 403 usually means the site turns away automated visitors." : ""));
   if (!ok.length) return lines;
@@ -267,22 +286,22 @@ function summary(rows) {
   const withData = ok.filter(r => r.product_schema !== "no");
   lines.push("Product data: found on " + withData.length + " of " + count(ok.length, "page") + ".");
   if (withData.length) {
-    const complete = withData.filter(r => r.missing_details === "none").length;
-    const missing = mostCommon(withData.flatMap(r => r.missing_details.split(", ")).filter(d => d !== "none"));
+    const complete = withData.filter(r => r.missing_details === NONE).length;
+    const missing = mostCommon(withData.flatMap(r => r.missing_details.split(", ")).filter(d => d !== NONE));
     let line = "All six details AI shopping agents use: " + complete + " of " + withData.length + ".";
     if (missing.length) line += " Missing most often: " + missing.map(([d, c]) => d + " (" + c + ")").join(", ") + ".";
     lines.push(line);
   }
   for (const [column, what, unit] of [["payments_shown", "Payment options shown", "page"], ["marketing_tools", "Marketing tools found", "site"]]) {
-    const found = mostCommon(ok.filter(r => r[column] !== "none found").flatMap(r => r[column].split(", ")));
-    const none = ok.filter(r => r[column] === "none found").length;
+    const found = mostCommon(ok.filter(r => r[column] !== NONE_FOUND).flatMap(r => r[column].split(", ")));
+    const none = ok.filter(r => r[column] === NONE_FOUND).length;
     lines.push(what + ", out of " + count(ok.length, unit) + ": " + (found.map(([t, c]) => t + " " + c).join(", ") || "none") + "."
       + (found.length && none ? " None found on " + none + "." : ""));
   }
   lines.push("llms.txt: published by " + ok.filter(r => r.llms_txt === "yes").length + " of " + count(ok.length, "site") + ".");
-  const checked = ok.filter(r => !r.ai_training_blocked.startsWith("could not"));
+  const checked = ok.filter(r => !r.ai_training_blocked.startsWith(COULD_NOT_FETCH));
   if (checked.length) {
-    const blocking = g => checked.filter(r => !["none", "no robots.txt"].includes(r["ai_" + g + "_blocked"])).length;
+    const blocking = g => checked.filter(r => ![NONE, NO_ROBOTS].includes(r["ai_" + g + "_blocked"])).length;
     lines.push("AI bots, out of " + count(checked.length, "site") + " checked: training bots blocked by " + blocking("training")
       + ", search bots by " + blocking("search") + ", agent bots by " + blocking("agents") + ".");
   }
