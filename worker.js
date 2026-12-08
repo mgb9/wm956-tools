@@ -29,6 +29,7 @@ function cors(origin) {
     "Access-Control-Allow-Origin": ok,
     "Access-Control-Allow-Methods": "GET, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Expose-Headers": "X-Final-URL, X-Upstream-Status, X-Proxy-Error",
     "Vary": "Origin",
   };
 }
@@ -41,22 +42,27 @@ function isPrivateHost(host) {
   return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
 }
 
+// The proxy's own errors carry X-Proxy-Error, so the page can tell them apart from the site's HTTP status.
+function proxyError(message, status, headers) {
+  return new Response(message, { status, headers: { ...headers, "X-Proxy-Error": "1" } });
+}
+
 export default {
   async fetch(request) {
     const origin = request.headers.get("Origin") || "";
     const headers = cors(origin);
 
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
-    if (request.method !== "GET") return new Response("GET only", { status: 405, headers });
-    if (!ALLOWED_ORIGINS.includes(origin)) return new Response("This proxy only serves the WM956 site checker page.", { status: 403, headers });
+    if (request.method !== "GET") return proxyError("GET only", 405, headers);
+    if (!ALLOWED_ORIGINS.includes(origin)) return proxyError("This proxy only serves the WM956 site checker page.", 403, headers);
 
     const target = new URL(request.url).searchParams.get("url");
-    if (!target) return new Response("Missing ?url=", { status: 400, headers });
+    if (!target) return proxyError("Missing ?url=", 400, headers);
 
     let t;
-    try { t = new URL(target); } catch { return new Response("Bad URL", { status: 400, headers }); }
-    if (!/^https?:$/.test(t.protocol)) return new Response("Only http(s) URLs", { status: 400, headers });
-    if (isPrivateHost(t.hostname)) return new Response("Public websites only", { status: 400, headers });
+    try { t = new URL(target); } catch { return proxyError("bad URL", 400, headers); }
+    if (!/^https?:$/.test(t.protocol)) return proxyError("only http(s) URLs", 400, headers);
+    if (isPrivateHost(t.hostname)) return proxyError("public websites only", 400, headers);
 
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
@@ -75,8 +81,7 @@ export default {
         headers: { ...headers, "Content-Type": "text/plain; charset=utf-8", "X-Final-URL": r.url, "X-Upstream-Status": String(r.status) },
       });
     } catch (e) {
-      const msg = e && e.name === "AbortError" ? "Timed out after 12 seconds" : "Could not fetch (" + (e && e.message) + ")";
-      return new Response(msg, { status: 502, headers });
+      return proxyError(e && e.name === "AbortError" ? "timed out" : "could not connect", 502, headers);
     } finally {
       clearTimeout(timer);
     }

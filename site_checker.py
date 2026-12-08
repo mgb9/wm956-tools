@@ -3,13 +3,13 @@ WM956 live demo: a tiny "what is this site built with, and can an AI agent read 
 
 Give it a list of URLs. For each one it reports:
   - the eCommerce platform (from fingerprints in the HTML)
-  - whether the page carries Product structured data (JSON-LD) with a price
-  - whether the site's robots.txt blocks common AI crawlers
+  - whether the page carries Product structured data (JSON-LD or microdata) with a price
+  - which AI crawlers the site's robots.txt blocks from that page: training, search and agent bots
 
 Standard library only, so it runs anywhere Python runs (Google Colab is easiest in class).
 Usage:  python site_checker.py https://www.gymshark.com/products/... https://another-shop.com/product/...
 """
-import sys, re, json, csv, urllib.request, urllib.parse, urllib.error
+import sys, re, json, csv, socket, ssl, urllib.request, urllib.parse, urllib.error
 
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127 Safari/537.36"
 
@@ -29,16 +29,39 @@ FINGERPRINTS = [
     # any page that merely links to Squarespace, such as reviews and blog posts about it.
     ("Squarespace",    [r"<!-- This is Squarespace\. -->", r"Static\.SQUARESPACE_CONTEXT", r"assets\.squarespace\.com"]),
     ("PrestaShop",     [r"prestashop", r"/modules/ps_"]),
+    # Checked after WooCommerce, so this means a WordPress site with no WooCommerce shop on this page.
+    ("WordPress (no WooCommerce)", [r'<meta[^>]+content=["\']WordPress \d', r'<(script|link)[^>]+/wp-(content|includes)/']),
     ("Headless (Next.js)", [r"_next/static", r"__NEXT_DATA__"]),
 ]
 
-AI_BOTS = ["GPTBot", "ClaudeBot", "Google-Extended", "PerplexityBot", "CCBot"]
+AI_BOTS = {
+    # Collect pages to train AI models. Blocking these does not take a shop out of AI search.
+    "training": ["GPTBot", "ClaudeBot", "Google-Extended", "Applebot-Extended", "meta-externalagent", "CCBot", "Bytespider"],
+    # Index pages so AI assistants can find and cite them (ChatGPT search, Claude, Perplexity).
+    "search":   ["OAI-SearchBot", "Claude-SearchBot", "PerplexityBot"],
+    # Fetch a page when a person asks an assistant to, e.g. to compare products or check a price.
+    "agents":   ["ChatGPT-User", "Claude-User", "Perplexity-User"],
+}
 
 
 def fetch(url, timeout=15):
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "en-GB,en;q=0.9"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return r.read().decode("utf-8", errors="ignore")
+
+
+def why(e):
+    """A short, readable reason a fetch failed."""
+    if isinstance(e, urllib.error.HTTPError):
+        return f"HTTP {e.code}"
+    reason = getattr(e, "reason", e)
+    if isinstance(reason, TimeoutError) or "timed out" in str(reason):
+        return "timed out"
+    if isinstance(reason, socket.gaierror):
+        return "site not found"
+    if isinstance(reason, ssl.SSLError):
+        return "security certificate problem"
+    return e.__class__.__name__
 
 
 def platform(html):
@@ -48,8 +71,8 @@ def platform(html):
     return "Unknown (custom or headless?)"
 
 
-def product_schema(html):
-    """Return (has_product, price, currency, availability) from JSON-LD, if present."""
+def jsonld_product(html):
+    """Return (price, currency, availability) from a JSON-LD Product, or None if there isn't one."""
     for block in re.findall(r'<script[^>]+application/ld\+json[^>]*>(.*?)</script>', html, re.S | re.I):
         try:
             data = json.loads(block.strip())
@@ -73,9 +96,40 @@ def product_schema(html):
                     offers = first.get("offers", {}) if isinstance(first, dict) else {}
                 if isinstance(offers, list):
                     offers = offers[0] if offers else {}
-                return (True, offers.get("price") or offers.get("lowPrice"), offers.get("priceCurrency"),
+                return (offers.get("price") or offers.get("lowPrice"), offers.get("priceCurrency"),
                         str(offers.get("availability", "")).split("/")[-1])
-    return (False, None, None, None)
+    return None
+
+
+def microdata_product(html):
+    """The older way to mark up a product: itemtype/itemprop attributes on the page's own HTML tags.
+    Return (price, currency, availability), or None if there is no Product."""
+    m = re.search(r'itemtype=["\']https?://schema\.org/Product(Group)?["\']', html, re.I)
+    if not m:
+        return None
+    rest = html[m.end():]
+
+    def prop(name):
+        # e.g. <meta itemprop="price" content="12.99">, <link itemprop="availability" href=".../InStock">,
+        # or <span itemprop="price">12.99</span>
+        tag = re.search(r'<[^>]*\bitemprop=["\']%s["\'][^>]*>' % name, rest, re.I)
+        if not tag:
+            return ""
+        attr = re.search(r'\b(content|href)=["\']([^"\']*)["\']', tag.group(0), re.I)
+        if attr:
+            return attr.group(2).strip()
+        return re.match(r'\s*([^<]*)', rest[tag.end():]).group(1).strip()
+
+    return (prop("price") or prop("lowPrice"), prop("priceCurrency"), prop("availability").split("/")[-1])
+
+
+def product_schema(html):
+    """Return (kind, price, currency, availability). kind is "JSON-LD", "microdata" or None."""
+    for kind, finder in (("JSON-LD", jsonld_product), ("microdata", microdata_product)):
+        found = finder(html)
+        if found:
+            return (kind, *found)
+    return (None, None, None, None)
 
 
 def parse_robots(text):
@@ -122,18 +176,18 @@ def bot_allowed(groups, bot, path):
 
 
 def ai_bots_blocked(url):
-    """Which AI crawlers does robots.txt stop from reading this page?"""
+    """For each kind of AI bot, which ones does robots.txt stop from reading this page?"""
     parts = urllib.parse.urlsplit(url)
     path = (parts.path or "/") + ("?" + parts.query if parts.query else "")
     try:
         robots = fetch(f"{parts.scheme}://{parts.netloc}/robots.txt")
-    except urllib.error.HTTPError as e:
-        return "no robots.txt" if e.code in (404, 410) else f"could not fetch robots.txt (HTTP {e.code})"
     except Exception as e:
-        return "could not fetch robots.txt (" + e.__class__.__name__ + ")"
+        missing = isinstance(e, urllib.error.HTTPError) and e.code in (404, 410)
+        note = "no robots.txt" if missing else f"could not fetch robots.txt ({why(e)})"
+        return {kind: note for kind in AI_BOTS}
     groups = parse_robots(robots)
-    blocked = [bot for bot in AI_BOTS if not bot_allowed(groups, bot, path)]
-    return ", ".join(blocked) or "none blocked"
+    return {kind: ", ".join(b for b in bots if not bot_allowed(groups, b, path)) or "none"
+            for kind, bots in AI_BOTS.items()}
 
 
 def check(url):
@@ -141,26 +195,28 @@ def check(url):
     try:
         html = fetch(url)
     except Exception as e:
-        row.update(platform="could not fetch (" + e.__class__.__name__ + ")")
+        row.update(platform=f"could not fetch ({why(e)})")
         return row
     row["platform"] = platform(html)
-    has, price, cur, avail = product_schema(html)
-    row["product_schema"] = "yes" if has else "no"
+    kind, price, cur, avail = product_schema(html)
+    row["product_schema"] = f"yes ({kind})" if kind else "no"
     row["price"] = f"{price} {cur or ''}".strip() if price else ""
     row["availability"] = avail or ""
-    row["ai_bots_blocked"] = ai_bots_blocked(url)
+    for group, blocked in ai_bots_blocked(url).items():
+        row[f"ai_{group}_blocked"] = blocked
     return row
 
 
 if __name__ == "__main__":
     urls = sys.argv[1:] or [u.strip() for u in sys.stdin if u.strip()]
     rows = [check(u) for u in urls]
-    cols = ["url", "platform", "product_schema", "price", "availability", "ai_bots_blocked"]
+    cols = ["url", "platform", "product_schema", "price", "availability",
+            "ai_training_blocked", "ai_search_blocked", "ai_agents_blocked"]
     with open("site_check.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=cols); w.writeheader(); w.writerows(rows)
     for r in rows:
         print("\n" + r["url"])
         for c in cols[1:]:
             if r.get(c):
-                print(f"  {c:17} {r[c]}")
+                print(f"  {c:20} {r[c]}")
     print("\nSaved site_check.csv")
