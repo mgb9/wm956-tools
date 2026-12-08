@@ -187,7 +187,7 @@ def jsonld_product(html):
                 has = lambda keys: any(part.get(k) for part in (item, variant, offers) for k in keys)
                 return {"price": offers.get("price") or offers.get("lowPrice") or spec.get("price") or "",
                         "currency": offers.get("priceCurrency") or spec.get("priceCurrency") or "",
-                        "availability": str(offers.get("availability", "")).split("/")[-1],
+                        "availability": str(offers.get("availability") or "").split("/")[-1],
                         "missing": [label for label, keys in DETAILS if not has(keys)]}
     return None
 

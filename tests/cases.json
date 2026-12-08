@@ -410,6 +410,17 @@
    }
   },
   {
+   "name": "product data: availability given as nothing (null)",
+   "url": "https://shop.example/products/blue-mug",
+   "page": "<script type=\"application/ld+json\">{\"@type\": \"Product\", \"offers\": {\"price\": \"5\", \"priceCurrency\": \"GBP\", \"availability\": null}}</script>",
+   "expect": {
+    "product_schema": "yes (JSON-LD)",
+    "price": "5 GBP",
+    "availability": "",
+    "missing_details": "image, brand, GTIN/MPN, reviews, shipping, returns"
+   }
+  },
+  {
    "name": "product data: other JSON-LD only",
    "url": "https://shop.example/products/blue-mug",
    "page": "<script type=\"application/ld+json\">{\"@type\": \"Organization\", \"name\": \"Shop\"}</script>",
