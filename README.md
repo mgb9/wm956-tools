@@ -26,7 +26,7 @@ If you ever want to turn the browser version off, set `PROXY` back to `""`. The 
 ## Publishing (one-off, about five minutes)
 
 1. On github.com, create a new **public** repository called `wm956-tools`.
-2. Upload these four files to it: `index.html`, `site_checker.py`, `site_checker.ipynb`, `README.md`.
+2. Upload these five files to it: `index.html`, `site_checker.py`, `site_checker.ipynb`, `worker.js`, `README.md`.
 3. Settings > Pages > Source: **Deploy from a branch**, branch **main**, folder **/ (root)** > Save.
 4. After a minute or two the page is live at https://mgb9.github.io/wm956-tools/ and the Colab link works.
 
